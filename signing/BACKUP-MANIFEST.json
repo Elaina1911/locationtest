@@ -1,0 +1,11 @@
+{
+  "source_commit": "c15d00b720fe22a63f094b8eaae8442d454d4090",
+  "version": "0.12.6-alpha",
+  "original_keystore_sha256": "618dfa183f5d882d08bf0cbb222ebbf42a05f1587e00fde3b5096da5e6ac56be",
+  "encryption": "OpenSSL AES-256-CBC, PBKDF2-HMAC-SHA256, 600000 iterations, random separate passphrase",
+  "files": {
+    "signing/local-debug.keystore.enc": "d4a5b6aabc49356e24835d8e51c49e4086b470a496a947a89c5c664ea5ddd4ce",
+    "signing/locationlab-certificate.der": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277",
+    "releases/0.12.6-alpha/K70-LocationLab-0.12.6-alpha.apk": "da41c02da3fd253121e42117ff21657917e9093948d972ad0c3eca8cfcb2edfb"
+  }
+}

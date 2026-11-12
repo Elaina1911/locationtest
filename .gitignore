@@ -14,3 +14,10 @@ local.properties
 .env.*
 captures/
 private-data/
+*signing-recovery*.txt
+
+# Explicitly archived signed release; signing private keys remain encrypted.
+!releases/
+!releases/0.12.6-alpha/
+!releases/0.12.6-alpha/K70-LocationLab-0.12.6-alpha.apk
+

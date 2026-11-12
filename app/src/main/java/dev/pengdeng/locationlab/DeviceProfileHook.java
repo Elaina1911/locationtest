@@ -28,6 +28,18 @@ final class DeviceProfileHook {
     private static final String OPEN_CALLBACK = "com.ss.android.lark.openplatform.openapi.api.plugin.passport.LarkApiGetDeviceIdCtrlPlugin$a";
     private final AtomicLong idReplaced = new AtomicLong();
     private volatile int idHooks;
+    private boolean androidIdInstalled;
+    private volatile int androidIdHooks;
+    private final AtomicLong androidIdReads=new AtomicLong(),androidIdWrites=new AtomicLong();
+    private volatile AndroidIdSample androidIdSample;
+    private static final class AndroidIdSample {
+        final String original,returned,revision; final long at; final boolean applied;
+        AndroidIdSample(String original,String returned,String revision,long at,boolean applied) {
+            this.original=AndroidIdPolicy.valid(original)?original:null;
+            this.returned=AndroidIdPolicy.valid(returned)?returned:null;
+            this.revision=revision;this.at=at;this.applied=applied;
+        }
+    }
     private volatile String idLastRevision = "";
     private final Set<Class<?>> installed = ConcurrentHashMap.newKeySet();
     private final AtomicLong replaced = new AtomicLong();
@@ -43,7 +55,7 @@ final class DeviceProfileHook {
 
     void install(XC_LoadPackage.LoadPackageParam lp) {
         if (!PKG.equals(lp.packageName)) return;
-        XposedBridge.log("LocationLab device v14: PACKAGE_LOADED process="+lp.processName);
+        XposedBridge.log("LocationLab device v15: PACKAGE_LOADED process="+lp.processName);
         try {
             XposedHelpers.findAndHookMethod(ClassLoader.class, "loadClass", String.class, boolean.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
@@ -72,10 +84,11 @@ final class DeviceProfileHook {
             phase=stage;pollingContext=context;
             try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);supportedVersion="8.5.4".equals(info.versionName)&&info.getLongVersionCode()==8050450L;versionError="";}
             catch(Throwable e){supportedVersion=false;versionError=e.getClass().getSimpleName();}
-            XposedBridge.log("LocationLab device v14: "+stage+" process="+Application.getProcessName());
+            XposedBridge.log("LocationLab device v15: "+stage+" process="+Application.getProcessName());
             Bundle probe=new Bundle();probe.putString("phase",stage);probe.putString("process",Application.getProcessName());probe.putString("error",versionError);
             try{context.getContentResolver().call(ControlProvider.URI,"deviceProbe",PKG,probe);}catch(Throwable e){logError("probe:"+e.getClass().getSimpleName());}
             start(context);
+            installAndroidIdHook();
             for(String name:new String[]{BUILDER,REGISTRATION,ROM,LEGACY_CALLBACK,OPEN_CALLBACK}){
                 try{attachSafe(Class.forName(name,false,loader));}
                 catch(Throwable e){classErrors.put(name,e.getClass().getSimpleName());}
@@ -90,7 +103,7 @@ final class DeviceProfileHook {
             else if(hooks+idHooks>before)classErrors.remove(type.getName());
         }catch(Throwable e){classErrors.put(type.getName(),e.getClass().getSimpleName());logError("class:"+e.getClass().getSimpleName());}
     }
-    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v14: "+message);}}
+    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v15: "+message);}}
     private boolean active(Bundle c) {
         long now = SystemClock.elapsedRealtime();
         return supportedVersion && !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
@@ -164,6 +177,31 @@ final class DeviceProfileHook {
             }); hooks++;
         }
     }
+    private boolean androidIdActive(Bundle c) {
+        return c!=null && AndroidIdPolicy.active(supportedVersion,fault,c.getBoolean("androidIdEnabled"),
+                c.getString("androidIdTarget"),readAt,SystemClock.elapsedRealtime(),c.getLong("androidIdWall"),
+                c.getLong("androidIdElapsed"),c.getLong("androidIdHookWall"),c.getLong("androidIdHookElapsed"),System.currentTimeMillis());
+    }
+    private synchronized void installAndroidIdHook() {
+        if(androidIdInstalled)return;
+        try {
+            XposedHelpers.findAndHookMethod(android.provider.Settings.Secure.class,"getString",
+                android.content.ContentResolver.class,String.class,new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam p) {
+                    if(!supportedVersion || p.hasThrowable() || !"android_id".equals(p.args[1]))return;
+                    Object raw=p.getResult();if(raw!=null && !(raw instanceof String))return;
+                    String original=(String)raw;Bundle c=config;
+                    boolean active=androidIdActive(c);
+                    String returned=AndroidIdPolicy.returned(active,"android_id",original,c==null?null:c.getString("androidIdTarget"));
+                    boolean applied=active && AndroidIdPolicy.valid(original) && AndroidIdPolicy.valid(returned);
+                    if(applied && !returned.equals(original)){p.setResult(returned);androidIdWrites.incrementAndGet();}
+                    androidIdReads.incrementAndGet();
+                    androidIdSample=new AndroidIdSample(original,returned,c==null?"":c.getString("androidIdRevision",""),SystemClock.elapsedRealtime(),applied);
+                }
+            });
+            androidIdInstalled=true;androidIdHooks=1;classErrors.remove("Settings.Secure.getString");
+        } catch(Throwable error) { classErrors.put("Settings.Secure.getString",error.getClass().getSimpleName()); }
+    }
     private boolean idActive(Bundle c) {
         long now = SystemClock.elapsedRealtime();
         return supportedVersion && !fault && c != null && now >= readAt && now - readAt < 6000
@@ -216,13 +254,22 @@ final class DeviceProfileHook {
                     Bundle stats = new Bundle(); stats.putString("process", Application.getProcessName());
                     stats.putBoolean("active", active(config)); stats.putBoolean("fault", fault);
                     stats.putBoolean("supportedVersion", supportedVersion); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
-                    stats.putInt("deviceHookVersion",14); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
+                    stats.putInt("deviceHookVersion",15); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
                     stats.putString("appliedRevision",config==null?"":config.getString("deviceRevision",""));
                     stats.putString("lastRewriteRevision",lastRewriteRevision);
                     stats.putInt("miniappIdHooks",idHooks); stats.putLong("miniappIdReplaced",idReplaced.get());
                     stats.putBoolean("miniappIdActive",idActive(config));
                     stats.putString("miniappIdRevision",config==null?"":config.getString("miniappIdRevision",""));
                     stats.putString("miniappIdLastRevision",idLastRevision);
+                    stats.putInt("androidIdHooks",androidIdHooks);stats.putBoolean("androidIdActive",androidIdActive(config));
+                    stats.putLong("androidIdReads",androidIdReads.get());stats.putLong("androidIdWrites",androidIdWrites.get());
+                    stats.putString("androidIdRevision",config==null?"":config.getString("androidIdRevision",""));
+                    AndroidIdSample sample=androidIdSample;
+                    if(sample!=null){
+                        stats.putBoolean("androidIdObserved",true);stats.putString("androidIdOriginal",sample.original);
+                        stats.putString("androidIdReturned",sample.returned);stats.putString("androidIdSampleRevision",sample.revision);
+                        stats.putLong("androidIdObservedAt",sample.at);stats.putBoolean("androidIdSampleApplied",sample.applied);
+                    }
                     stats.putString("phase",phase);stats.putString("configReason",config==null?"":config.getString("deviceReason","REASON_NOT_AVAILABLE"));
                     stats.putString("configError",configError);stats.putString("heartbeatError",heartbeatError);stats.putString("versionError",versionError);
                     stats.putString("classStatus",classErrors.toString());

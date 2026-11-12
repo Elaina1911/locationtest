@@ -1,13 +1,13 @@
 {
-  "version": "0.12.0-alpha",
+  "version": "0.12.1-alpha",
   "status": "source draft; Android build and device validation pending",
   "jvm_checks": {
-    "groups": 14,
-    "checks": 183,
+    "groups": 15,
+    "checks": 214,
     "passed": true,
-    "scope": "pure JVM policy/adapter fixtures and callback proxy; no ART/Xposed execution"
+    "scope": "pure JVM policies, adapters, miniapp callback proxy and Android ID freshness/lease policy; no ART/Xposed execution"
   },
-  "java_syntax_parse": "passed; not Android type checking",
+  "java_syntax_parse": "33 application Java files passed; not Android type checking",
   "uploaded_apk_static_checks": {
     "package": "com.ss.android.lark",
     "version_name": "8.5.4",
@@ -22,5 +22,7 @@
   "apk_produced": false,
   "device_runtime_tested": false,
   "target_miniapp_observed": false,
-  "server_result_tested": false
+  "server_result_tested": false,
+  "android_id_runtime_tested": false,
+  "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution"
 }

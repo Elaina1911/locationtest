@@ -23,6 +23,7 @@ public final class ControlProvider extends ContentProvider {
     private static final Map<String, Long> appHeartbeatTimes = new LinkedHashMap<>();
     private static final Map<String, Bundle> appStates = new LinkedHashMap<>();
     private static final Map<String, Bundle> deviceStats = new LinkedHashMap<>();
+    private static final Map<String, Bundle> androidIdObservations = new LinkedHashMap<>();
     private static final Map<String, Bundle> deviceProbes = new LinkedHashMap<>();
     private static volatile String deviceDenied="";
     private static volatile long deviceDeniedAt;
@@ -69,6 +70,22 @@ public final class ControlProvider extends ContentProvider {
                     clean.putBoolean("miniappIdActive",extras.getBoolean("miniappIdActive"));
                     clean.putString("miniappIdRevision",limited(extras.getString("miniappIdRevision",""),80));
                     clean.putString("miniappIdLastRevision",limited(extras.getString("miniappIdLastRevision",""),80));
+                    clean.putInt("androidIdHooks",extras.getInt("androidIdHooks"));clean.putBoolean("androidIdActive",extras.getBoolean("androidIdActive"));
+                    clean.putLong("androidIdReads",extras.getLong("androidIdReads"));clean.putLong("androidIdWrites",extras.getLong("androidIdWrites"));
+                    clean.putString("androidIdRevision",limited(extras.getString("androidIdRevision",""),80));
+                    // Raw observations stay separate from exportable process diagnostics and are never persisted.
+                    synchronized(androidIdObservations) {
+                        Bundle observation=new Bundle(clean);observation.putString("process",name);
+                        observation.putBoolean("androidIdObserved",extras.getBoolean("androidIdObserved"));
+                        for(String key:new String[]{"androidIdOriginal","androidIdReturned"}) {
+                            String value=extras.getString(key);if(AndroidIdPolicy.valid(value))observation.putString(key,value);
+                        }
+                        observation.putString("androidIdSampleRevision",limited(extras.getString("androidIdSampleRevision",""),80));
+                        observation.putLong("androidIdObservedAt",extras.getLong("androidIdObservedAt"));
+                        observation.putBoolean("androidIdSampleApplied",extras.getBoolean("androidIdSampleApplied"));
+                        if(androidIdObservations.size()>=12&&!androidIdObservations.containsKey(name))androidIdObservations.remove(androidIdObservations.keySet().iterator().next());
+                        androidIdObservations.put(name,observation);
+                    }
                     for(String key:new String[]{"phase","configReason","configError","heartbeatError","classStatus","versionError"})clean.putString(key,limited(extras.getString(key,""),400));
                     if (deviceStats.size() >= 12 && !deviceStats.containsKey(name)) deviceStats.remove(deviceStats.keySet().iterator().next());
                     deviceStats.put(name, clean);
@@ -178,6 +195,12 @@ public final class ControlProvider extends ContentProvider {
                 b.putString("deviceStats", devices.toString());
                 b.putParcelableArrayList("deviceProcesses",processes);
             }
+            // status is already restricted to the control app/system UID above.
+            synchronized(androidIdObservations) {
+                java.util.ArrayList<Bundle> observations=new java.util.ArrayList<>();
+                for(Bundle observation:androidIdObservations.values())observations.add(new Bundle(observation));
+                b.putParcelableArrayList("androidIdObservations",observations);
+            }
             return b;
         }
         throw new IllegalArgumentException("Unsupported method");
@@ -198,6 +221,17 @@ public final class ControlProvider extends ContentProvider {
             result.putBoolean("miniappIdEnabled",true);result.putString("miniappDeviceId",target);
             result.putLong("miniappIdWall",wall);result.putLong("miniappIdElapsed",elapsed);
             result.putLong("miniappIdHookWall",hookWall);result.putLong("miniappIdHookElapsed",hookElapsed);
+        }
+        result.putString("androidIdRevision",prefs.getString("androidIdRevision",""));
+        long aidWall=prefs.getLong("androidIdWall",0),aidElapsed=prefs.getLong("androidIdElapsed",0);
+        String aid=prefs.getString("androidIdTarget","");
+        if(prefs.getBoolean("androidIdEnabled",false) && AndroidIdPolicy.valid(aid)
+                && system.getInt("backendVersion")>=12 && age>=0 && age<8000
+                && ("OBSERVE".equals(system.getString("state"))||"ARMED".equals(system.getString("state")))
+                && DeviceProfilePolicy.lease(true,aidWall,aidElapsed,hookWall,hookElapsed,System.currentTimeMillis(),now)) {
+            result.putBoolean("androidIdEnabled",true);result.putString("androidIdTarget",aid);
+            result.putLong("androidIdWall",aidWall);result.putLong("androidIdElapsed",aidElapsed);
+            result.putLong("androidIdHookWall",hookWall);result.putLong("androidIdHookElapsed",hookElapsed);
         }
         return result;
     }

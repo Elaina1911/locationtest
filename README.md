@@ -1,8 +1,10 @@
-# locationtest — 0.12.0-alpha 源码草稿
+# locationtest — 0.12.1-alpha 源码草稿
+
+新增独立的**飞书 Android ID 测试**：配置 16 位十六进制目标值，只在飞书 8.5.4（8050450）进程内适配 Settings.Secure.getString 的 android_id 读取。默认关闭，租期 30 分钟。设备页逐进程显示原方法返回、目标、最近一次实际读取、读取年龄和计数；历史值不会充当本次执行确认。完整值不进入诊断导出。见 [Android ID 测试说明](docs/ANDROID-ID-TEST.md)。
 
 新增独立的**小程序 deviceID 返回值测试**：用户填写一个 64 位十六进制值后，在飞书 8.5.4（8050450）两条已核对的小程序回调路径中，将正常成功响应的 `mDeviceId` 改为目标值。默认关闭、租期 30 分钟，与基础型号和定位模拟分别控制。具体实现、使用和验证边界见 [小程序 ID 测试说明](docs/MINIAPP-ID-TEST.md)。
 
-当前已通过 14 组、183 项 JVM 检查及 Java 语法解析；**当前环境缺少 Android SDK 36 / Xposed 编译依赖，尚未构建 APK，也未执行设备运行验收**。代码与静态核对不能证明目标小程序采用了返回值或服务端接受请求。进度见 [PROGRESS.md](PROGRESS.md)，当前验证见 [VALIDATION.json](VALIDATION.json)。
+当前已通过 15 组、214 项 JVM 检查及 33 个应用 Java 文件语法解析；**当前环境缺少 Android SDK 36 / Xposed 编译依赖，尚未构建 APK，也未执行设备运行验收**。代码与静态核对不能证明目标小程序采用了返回值或服务端接受请求。进度见 [PROGRESS.md](PROGRESS.md)，当前验证见 [VALIDATION.json](VALIDATION.json)。
 
 以下为历史版本说明。
 

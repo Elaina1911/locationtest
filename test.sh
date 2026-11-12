@@ -16,7 +16,8 @@ mkdir -p build/test
     app/src/main/java/dev/pengdeng/locationlab/RunStatePolicy.java tests/RunStatePolicyTest.java \
     app/src/main/java/dev/pengdeng/locationlab/ReplayPolicy.java tests/ReplayPolicyTest.java \
     app/src/main/java/dev/pengdeng/locationlab/DeviceConnectionPolicy.java tests/DeviceConnectionPolicyTest.java \
-    app/src/main/java/dev/pengdeng/locationlab/MiniappDeviceIdProxy.java tests/MiniappDeviceIdProxyTest.java
+    app/src/main/java/dev/pengdeng/locationlab/MiniappDeviceIdProxy.java tests/MiniappDeviceIdProxyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/AndroidIdPolicy.java tests/AndroidIdPolicyTest.java
 java -cp build/test SessionPolicyTest
 java -cp build/test DiagnosticPolicyTest
 java -cp build/test CoordinateTransformTest
@@ -32,3 +33,4 @@ java -cp build/test ReplayPolicyTest
 java -cp build/test DeviceConnectionPolicyTest
 
 java -cp build/test MiniappDeviceIdProxyTest
+java -cp build/test AndroidIdPolicyTest

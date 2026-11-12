@@ -23,12 +23,13 @@ final class ConnectionReport {
         return out.toString();
     }
     static String build(Context context){
-        StringBuilder out=new StringBuilder("定位实验室 0.12.0 连接诊断\n");
+        StringBuilder out=new StringBuilder("定位实验室 0.12.1 连接诊断\n");
         out.append("生成时间(ms)：").append(System.currentTimeMillis()).append("\n");
         out.append("说明：仅报告观测状态；没有回报不能证明未注入。未包含设备ID、坐标或登录凭证。\n");
         SharedPreferences prefs=context.getSharedPreferences(ControlProvider.PREFS,0);
         out.append("设备开关：").append(prefs.getBoolean("deviceEnabled",false)).append("\n");
         out.append("设备设置年龄(ms)：").append(prefs.contains("deviceElapsed")?SystemClock.elapsedRealtime()-prefs.getLong("deviceElapsed",0):-1).append("\n");
+        out.append("Android ID 测试开关：").append(prefs.getBoolean("androidIdEnabled",false)).append("\n");
         out.append("定位开关：").append(prefs.getBoolean("enabled",false)).append("\n");
         out.append("小程序 ID 测试开关：").append(prefs.getBoolean("miniappIdEnabled",false)).append("\n");
         out.append("小程序 ID 返回值覆盖：已加入 8.5.4 回调适配，运行结果以进程计数为准\n");
@@ -40,11 +41,13 @@ final class ConnectionReport {
             ArrayList<Bundle> probes=b.getParcelableArrayList("deviceProbes",Bundle.class);
             if(probes!=null)for(Bundle p:probes){out.append("\n启动阶段记录\n");append(out,p,new String[]{"process","phase","error"});out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n");}
             ArrayList<Bundle> all=b.getParcelableArrayList("deviceProcesses",Bundle.class);
-            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v14，可用于区分加载与通信问题。\n");
+            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v15，可用于区分加载与通信问题。\n");
             if(all!=null)for(Bundle p:all){out.append("\n飞书进程\n");append(out,p,new String[]{"process","phase","configReason","configError","heartbeatError","versionError","classStatus"});
                 out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n版本：").append(p.getInt("deviceHookVersion")).append("\n接口数：").append(p.getInt("hooks"));
                 out.append("\n支持版本：").append(p.getBoolean("supportedVersion")).append("\n启用：").append(p.getBoolean("active")).append("\n故障：").append(p.getBoolean("fault"));
                 out.append("\n收到本次设置：").append(!prefs.getString("deviceRevision","").isEmpty()&&prefs.getString("deviceRevision","").equals(p.getString("appliedRevision",""))).append("\n");
+                out.append("Android ID 接口数：").append(p.getInt("androidIdHooks")).append("\nAndroid ID 读取次数：").append(p.getLong("androidIdReads"));
+                out.append("\nAndroid ID 替换次数：").append(p.getLong("androidIdWrites")).append("\nAndroid ID 启用：").append(p.getBoolean("androidIdActive")).append("\n");
                 out.append("ID 接口数：").append(p.getInt("miniappIdHooks")).append("\nID 替换计数：").append(p.getLong("miniappIdReplaced"));
                 out.append("\nID 已启用：").append(p.getBoolean("miniappIdActive")).append("\n");
                 out.append("改写计数：").append(p.getLong("replaced")).append(" / ").append(p.getLong("registrationWrites")).append(" / ").append(p.getLong("nameReads")).append("\n");

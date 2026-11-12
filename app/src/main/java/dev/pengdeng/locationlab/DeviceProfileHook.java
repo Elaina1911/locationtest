@@ -60,6 +60,7 @@ final class DeviceProfileHook {
     private final AtomicLong registrationWrites = new AtomicLong(), nameReads = new AtomicLong();
     private volatile Bundle config;
     private volatile long readAt;
+    private final AttendanceTraceObserver attendanceTrace=new AttendanceTraceObserver(()->{Bundle c=config;return new MiniappDeviceIdProxy.Target(idActive(c)?c.getString("miniappDeviceId"):null,c==null?"":c.getString("miniappIdRevision",""));});
     private volatile boolean fault, started;
     private volatile String installedVersion="UNKNOWN";
     private volatile long installedVersionCode;
@@ -71,12 +72,15 @@ final class DeviceProfileHook {
 
     void install(XC_LoadPackage.LoadPackageParam lp) {
         if (!PKG.equals(lp.packageName)) return;
-        XposedBridge.log("LocationLab device v20: PACKAGE_LOADED process="+lp.processName);
+        XposedBridge.log("LocationLab device v21: PACKAGE_LOADED process="+lp.processName);
         try {
             XposedHelpers.findAndHookMethod(ClassLoader.class, "loadClass", String.class, boolean.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
-                    if (!p.hasThrowable() && (BUILDER.equals(p.args[0]) || REGISTRATION.equals(p.args[0]) || ROM.equals(p.args[0]) || miniappCandidate(String.valueOf(p.args[0])))
-                            && p.getResult() instanceof Class) attachSafe((Class<?>)p.getResult());
+                    if(!p.hasThrowable()&&p.getResult() instanceof Class){
+                        String name=String.valueOf(p.args[0]);Class<?> type=(Class<?>)p.getResult();
+                        if(AttendanceTraceObserver.candidate(name))attendanceTrace.attach(type);
+                        if(BUILDER.equals(name)||REGISTRATION.equals(name)||ROM.equals(name)||miniappCandidate(name))attachSafe(type);
+                    }
                 }
             });
             XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
@@ -100,11 +104,12 @@ final class DeviceProfileHook {
             phase=stage;pollingContext=context;
             try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();versionError="";}
             catch(Throwable e){versionError=e.getClass().getSimpleName();}
-            XposedBridge.log("LocationLab device v20: "+stage+" process="+Application.getProcessName());
+            XposedBridge.log("LocationLab device v21: "+stage+" process="+Application.getProcessName());
             Bundle probe=new Bundle();probe.putString("phase",stage);probe.putString("process",Application.getProcessName());probe.putString("error",versionError);
             try{context.getContentResolver().call(ControlProvider.URI,"deviceProbe",PKG,probe);}catch(Throwable e){logError("probe:"+e.getClass().getSimpleName());}
             start(context);
             installAndroidIdHook();
+            attendanceTrace.installKnown(loader);
             for(String name:new String[]{BUILDER,REGISTRATION,ROM,LEGACY_CALLBACK,OPEN_CALLBACK,LEGACY_PLUGIN,OPEN_PLUGIN}){
                 try{Class<?> discovered=Class.forName(name,false,loader);
                     if(LEGACY_PLUGIN.equals(name)||OPEN_PLUGIN.equals(name)){for(Class<?> inner:discovered.getDeclaredClasses())if(miniappCandidate(inner.getName()))attachSafe(inner);}
@@ -127,7 +132,7 @@ final class DeviceProfileHook {
         String message=error.getMessage();
         return error instanceof IllegalArgumentException && message!=null && message.matches("[A-Z_]{1,60}")?message:error.getClass().getSimpleName();
     }
-    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v20: "+message);}}
+    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v21: "+message);}}
     private boolean active(Bundle c) {
         long now = SystemClock.elapsedRealtime();
         return !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
@@ -279,10 +284,11 @@ final class DeviceProfileHook {
                 try {
                     Context current=pollingContext;readConfig(current);
                     Bundle stats = new Bundle(); stats.putString("process", Application.getProcessName());
+                    attendanceTrace.append(stats);
                     stats.putBoolean("active", active(config)); stats.putBoolean("fault", fault);
                     stats.putString("installedVersion",installedVersion);stats.putLong("installedVersionCode",installedVersionCode);
                     stats.putBoolean("supportedVersion", hooks>0); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
-                    stats.putInt("deviceHookVersion",20); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
+                    stats.putInt("deviceHookVersion",21); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
                     stats.putString("appliedRevision",config==null?"":config.getString("deviceRevision",""));
                     stats.putString("lastRewriteRevision",lastRewriteRevision);
                     stats.putBoolean("idEligible",true);stats.putString("idCompatibilityMode",ID_MODE);

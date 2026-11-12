@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
         selectedId=prefs.getString("activeSnapshotId","");selectedName=prefs.getString("activeLocationName","手动坐标");
         if(state!=null){ selectedId=state.getString("selectedId",selectedId);selectedName=state.getString("selectedName",selectedName);pendingRevision=state.getString("pendingRevision","");pendingAction=state.getString("pendingAction","");pendingAt=state.getLong("pendingAt"); }
         selectedReplay=state==null?prefs.getString("snapshotReplay",""):state.getString("selectedReplay","");
-        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.12.6 · 一键测试配置");
+        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.12.7 · 一键测试配置");
         ui.nav(page,"定位",()->{},()->startActivity(new Intent(this,DeviceProfileActivity.class)),()->startActivity(new Intent(this,DiagnosticActivity.class)));
         LinearLayout status=ui.card(page);stateTitle=ui.section(status,"正在检查连接");stateNote=ui.text(status,"",14,LabUi.MUTED);
         feedback=ui.notice(status);feedback.setVisibility(View.GONE);

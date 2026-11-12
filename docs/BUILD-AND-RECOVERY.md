@@ -1,6 +1,6 @@
 # 构建与签名恢复
 
-当前源码位于 `codex/miniapp-device-id-response` 分支；最新 APK 为 `releases/0.12.6-alpha/K70-LocationLab-0.12.6-alpha.apk`。源代码、测试、设备公开参数预设、构建脚本和版本验证记录均在仓库中。
+当前源码位于 `codex/miniapp-device-id-response` 分支；仓库内归档 APK 为 `releases/0.12.6-alpha/K70-LocationLab-0.12.6-alpha.apk`；新增 0.12.7 只读诊断版单独交付，构建信息见 VALIDATION.json。源代码、测试、设备公开参数预设、构建脚本和版本验证记录均在仓库中。
 
 ## 恢复原签名密钥
 

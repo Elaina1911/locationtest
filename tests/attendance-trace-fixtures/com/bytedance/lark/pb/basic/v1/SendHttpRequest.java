@@ -1,0 +1,1 @@
+package com.bytedance.lark.pb.basic.v1;public final class SendHttpRequest{public static final class Builder extends com.squareup.wire.Message.Builder{public String url,json_body;public Builder(String u,String b){url=u;json_body=b;}}}

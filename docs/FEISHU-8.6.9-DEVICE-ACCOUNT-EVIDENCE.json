@@ -458,5 +458,264 @@
         "matches": true
       }
     }
+  },
+  "buddy_followup": {
+    "date": "2026-11-13",
+    "configuration_admin_entry": "attendance.v1.group.create -> POST /open-apis/attendance/v1/groups -> group.anti_cheat_punch_config.check_buddy_punch",
+    "native_config_path": "/attendance/v2/clock_in/get_top_speed_clock_in_config",
+    "native_config_method": "SpeedClockInModel.c(String,Continuation)",
+    "client_read_chain": [
+      "requestConfig$1.invokeSuspend",
+      "SpeedClockInConfigData.getNeedRiskInfo()",
+      "SpeedClockInManager.g -> x -> u -> t",
+      "requestSpeedClockIn$1 -> f -> w",
+      "SpeedClockInModel.d"
+    ],
+    "need_risk_json_key_verified_by_serialized_name": true,
+    "buddy_to_need_risk_mapping_proven": false,
+    "apk_entry_search": {
+      "files_scanned": 23309,
+      "uncompressed_bytes_scanned": 899255113,
+      "matches": [
+        {
+          "file": "classes11.dex",
+          "size": 1355256,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes21.dex",
+          "size": 2479460,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes26.dex",
+          "size": 9418000,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes28.dex",
+          "size": 11220820,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes29.dex",
+          "size": 10273060,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes30.dex",
+          "size": 11170720,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes31.dex",
+          "size": 10678868,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes33.dex",
+          "size": 11711944,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes35.dex",
+          "size": 9759816,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes36.dex",
+          "size": 10663492,
+          "hits": {
+            "fail_reason": 7
+          }
+        },
+        {
+          "file": "classes45.dex",
+          "size": 9609376,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes47.dex",
+          "size": 9180760,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes50.dex",
+          "size": 9688156,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes51.dex",
+          "size": 9666708,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes52.dex",
+          "size": 9301700,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes53.dex",
+          "size": 9849328,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes55.dex",
+          "size": 8898428,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes58.dex",
+          "size": 10006892,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes59.dex",
+          "size": 8562552,
+          "hits": {
+            "fail_reason": 2
+          }
+        },
+        {
+          "file": "classes60.dex",
+          "size": 9422392,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "classes62.dex",
+          "size": 10127904,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "lib/arm64-v8a/libaudioeffect.so",
+          "size": 11659448,
+          "hits": {
+            "fail_reason": 1
+          }
+        },
+        {
+          "file": "lib/arm64-v8a/liblark.so",
+          "size": 119166120,
+          "hits": {
+            "fail_reason": 9
+          }
+        },
+        {
+          "file": "resources.arsc",
+          "size": 44350508,
+          "hits": {
+            "fail_reason": 3
+          }
+        }
+      ]
+    },
+    "serialized_fields": {
+      "Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;": {
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'J', 'beginTime']": {
+          "value": "begin_time"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Ljava/util/ArrayList;', 'cheatAppList']": {
+          "value": "cheat_app_list"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'J', 'endTime']": {
+          "value": "end_time"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Ljava/util/List;', 'environmentTypeList']": {
+          "value": "environment_type_list"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Z', 'isNeedSpeedClockIn']": {
+          "value": "is_need_speed_clock_in"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Z', 'isNewVersion']": {
+          "value": "is_new_version"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Z', 'isOpened']": {
+          "value": "is_opened"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInConfigData;', 'Z', 'needRiskInfo']": {
+          "value": "need_risk_info"
+        }
+      },
+      "Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInData;": {
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInData;', 'Ljava/lang/String;', 'clockInFailCodeName']": {
+          "value": "clock_in_fail_code_name"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInData;', 'Z', 'isClockInSucceed']": {
+          "value": "is_clock_in_succeed"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInData;', 'Z', 'isInEnv']": {
+          "value": "is_in_env"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/SpeedClockInData;', 'I', 'topSpeedRetryTimeDuration']": {
+          "value": "top_speed_retry_time_duration"
+        }
+      },
+      "Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;": {
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Ljava/util/ArrayList;', 'cheatAppList']": {
+          "value": "app_list"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Ljava/lang/String;', 'deviceId']": {
+          "value": "device_id"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Ljava/lang/String;', 'deviceModel']": {
+          "value": "device_model"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'I', 'deviceOs']": {
+          "value": "device_os"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Z', 'isCracked']": {
+          "value": "is_cracked"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Z', 'isDebug']": {
+          "value": "is_debug"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Z', 'isEmulator']": {
+          "value": "is_emulator"
+        },
+        "['Lcom/ss/android/lark/appstrategy/clockin/entity/TopSpeedClockInRisk;', 'Z', 'isNewVersion']": {
+          "value": "is_new_version"
+        }
+      }
+    },
+    "observer_scope": "read-only native speed config and punch boundary; not full manual miniapp capture",
+    "server_rule_implementation_obtained": false
   }
 }

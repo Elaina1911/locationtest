@@ -70,6 +70,10 @@ public final class ControlProvider extends ContentProvider {
                     clean.putLong("installedVersionCode",extras.getLong("installedVersionCode"));
                     clean.putInt("hooks", extras.getInt("hooks")); clean.putLong("replaced", extras.getLong("replaced"));
                     clean.putInt("deviceHookVersion",extras.getInt("deviceHookVersion"));
+                    clean.putInt("attendanceTraceVersion",extras.getInt("attendanceTraceVersion"));clean.putInt("attendanceTraceHooks",extras.getInt("attendanceTraceHooks"));
+                    clean.putLong("attendanceTraceErrors",extras.getLong("attendanceTraceErrors"));clean.putLong("attendanceTraceEvents",extras.getLong("attendanceTraceEvents"));
+                    clean.putString("attendanceTraceLastError",AttendanceTracePolicy.enumCode(extras.getString("attendanceTraceLastError")));
+                    clean.putString("attendanceTraceLog",AttendanceTracePolicy.cleanExport(extras.getString("attendanceTraceLog")));
                     clean.putLong("registrationWrites",extras.getLong("registrationWrites")); clean.putLong("nameReads",extras.getLong("nameReads"));
                     clean.putString("appliedRevision",extras.getString("appliedRevision",""));
                     clean.putString("lastRewriteRevision",extras.getString("lastRewriteRevision",""));

@@ -36,6 +36,7 @@ public final class DeviceProfileActivity extends Activity {
         ui.nav(page, "设备", () -> finish(), () -> {}, () -> startActivity(new Intent(this, DiagnosticActivity.class)));
         LinearLayout running=ui.card(page);stateTitle=ui.section(running,"正在检查运行状态");stateNote=ui.text(running,"",14,LabUi.MUTED);
         connectionSummary=ui.notice(running);ui.message(connectionSummary,"info","连接诊断","正在读取；没有回报时也会显示明确说明。");
+        ui.text(running,"连接诊断包含只读考勤配置、打卡请求与回包轨迹；不导出账号、设备 ID、定位或认证信息。",13,LabUi.MUTED);
         ui.action(running,"导出连接诊断","把当前连接、启动阶段和错误保存为文本文件",false,v->exportReport());
         ui.button(running,"复制诊断内容",false,v->{getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("连接诊断",ConnectionReport.build(this)));toast("连接诊断已复制，不包含设备ID、坐标或登录凭证。");});
         feedback=ui.notice(running);ui.message(feedback,"info",lastMessage.isEmpty()?"这个页面能做什么":"操作结果",lastMessage.isEmpty()?"为飞书提供档案中的型号、名称等基础参数。它与定位模拟分开控制，不复制设备 ID 或登录身份。":lastMessage);

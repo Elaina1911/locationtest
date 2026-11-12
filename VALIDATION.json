@@ -1,11 +1,11 @@
 {
-  "version": "0.12.6-alpha",
-  "status": "Feishu app-version gates removed; original-key signed APK verified; runtime interface validation retained",
+  "version": "0.12.7-alpha",
+  "status": "read-only native attendance config/request/response tracing added; original-key signed APK verified; device and backend validation pending",
   "jvm_checks": {
-    "groups": 18,
-    "checks": 283,
+    "groups": 19,
+    "checks": 323,
     "passed": true,
-    "scope": "obsolete version whitelist tests removed; callback structure checks retained; 9 ROM original-value checks added"
+    "scope": "existing 283 plus 40 trace route, privacy, type and bounded-export checks"
   },
   "java_compile": {
     "platform": 36,
@@ -13,15 +13,14 @@
     "compiler": "OpenJDK 21.0.13 javac",
     "source": 8,
     "target": 8,
-    "application_classes": 72,
+    "application_classes": 80,
     "classfile_major": 52,
     "passed": true
   },
   "unsigned_apk": {
-    "bytes": 158886,
-    "sha256": "f9b5518e2744dbe0369cb97a3658210e79575680947f5800c569ce9b3d4ee1ea",
+    "bytes": 165568,
+    "sha256": "e348d325696c2c0a245c081b94c17ba9ecc647c2bd87a738cd7e89894ae55f62",
     "dex_present": true,
-    "preset_present": true,
     "installable_delivery": false
   },
   "signing": {
@@ -44,18 +43,19 @@
     "android_id_override": false,
     "ui_runtime_tested": false
   },
-  "previous_validation": "docs/VALIDATION-0.12.5.json",
+  "previous_validation": "docs/VALIDATION-0.12.6.json",
   "apk": {
-    "filename": "K70-LocationLab-0.12.6-alpha.apk",
-    "bytes": 169049,
-    "sha256": "da41c02da3fd253121e42117ff21657917e9093948d972ad0c3eca8cfcb2edfb",
-    "version_code": 20,
+    "filename": "K70-LocationLab-0.12.7-alpha.apk",
+    "bytes": 173145,
+    "sha256": "8d812208f4709cb6be54e3487edf0f5b7a06e5c2a6c509921aea02404c6ea91a",
+    "version_code": 21,
     "min_sdk": 36,
     "target_sdk": 36,
     "signature_verified": true,
     "alignment_verified": true,
     "signing_scheme": "v3",
-    "device_runtime_tested": false
+    "device_runtime_tested": false,
+    "fixture_or_xposed_api_definitions_packaged": false
   },
   "compatibility": {
     "feishu_version_whitelist": false,
@@ -64,5 +64,26 @@
     "rom_original_value_match_required": true,
     "user_report": "8.6.9 reported working by user; not independent runtime verification",
     "all_versions_verified": false
+  },
+  "observer_fixture_integration": {
+    "groups": 1,
+    "checks": 36,
+    "passed": true,
+    "scope": "authored Android/Xposed/host fixtures and org.json JVM library; original arguments/results/exceptions, request matching, conflict/null/budget/size limits and redaction; no ART or live server execution"
+  },
+  "combined_checks": 359,
+  "attendance_trace": {
+    "version": 1,
+    "observational_only": true,
+    "routes": [
+      "/attendance/v2/clock_in/get_top_speed_clock_in_config",
+      "/attendance/v2/clock_in/top_speed_clock_in"
+    ],
+    "max_events_per_process": 24,
+    "raw_body_headers_ids_coordinates_exported": false,
+    "local_correlation_only": true,
+    "manual_miniapp_network_coverage_claimed": false,
+    "buddy_to_need_risk_mapping_proven": false,
+    "backend_rule_implementation_obtained": false
   }
 }

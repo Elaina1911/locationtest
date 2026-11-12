@@ -24,7 +24,7 @@ final class ConnectionReport {
         return out.toString();
     }
     static String build(Context context){
-        StringBuilder out=new StringBuilder("定位实验室 0.12.6 连接诊断\n");
+        StringBuilder out=new StringBuilder("定位实验室 0.12.7 连接诊断\n");
         out.append("生成时间(ms)：").append(System.currentTimeMillis()).append("\n");
         out.append("说明：仅报告观测状态；没有回报不能证明未注入。未包含设备ID、坐标或登录凭证。\n");
         SharedPreferences prefs=context.getSharedPreferences(ControlProvider.PREFS,0);
@@ -44,7 +44,7 @@ final class ConnectionReport {
             ArrayList<Bundle> probes=b.getParcelableArrayList("deviceProbes",Bundle.class);
             if(probes!=null)for(Bundle p:probes){out.append("\n启动阶段记录\n");append(out,p,new String[]{"process","phase","error"});out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n");}
             ArrayList<Bundle> all=b.getParcelableArrayList("deviceProcesses",Bundle.class);
-            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v20，可用于区分加载与通信问题。\n");
+            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v21，可用于区分加载与通信问题。\n");
             if(all!=null)for(Bundle p:all){out.append("\n飞书进程\n");append(out,p,new String[]{"process","phase","installedVersion","idCompatibilityMode","miniappIdLastError","configReason","configError","heartbeatError","versionError","classStatus"});
                 out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n版本：").append(p.getInt("deviceHookVersion")).append("\n接口数：").append(p.getInt("hooks"));
                 out.append("\n实际飞书版本码：").append(p.getLong("installedVersionCode"));
@@ -56,6 +56,12 @@ final class ConnectionReport {
                 out.append("ID 接口数：").append(p.getInt("miniappIdHooks")).append("\nID 替换计数：").append(p.getLong("miniappIdReplaced"));
                 out.append("\nID 已启用：").append(p.getBoolean("miniappIdActive")).append("\n");
                 appendDelivery(out,prefs,p);
+                if(p.getInt("attendanceTraceVersion")<1)out.append("只读跟踪尚未加载：升级后请重启手机，再重新打开飞书。\n");
+                else if(p.getInt("attendanceTraceHooks")==0)out.append("只读跟踪尚未匹配到接口；没有事件不等于没有业务请求。\n");
+                out.append("只读考勤跟踪版本 / 接口：").append(p.getInt("attendanceTraceVersion")).append(" / ").append(p.getInt("attendanceTraceHooks")).append("\n");
+                out.append("只读跟踪事件 / 异常：").append(p.getLong("attendanceTraceEvents")).append(" / ").append(p.getLong("attendanceTraceErrors")).append("\n");
+                out.append("最近跟踪异常类型：").append(p.getString("attendanceTraceLastError","UNKNOWN")).append("\n");
+                out.append("最近只读轨迹（req=0 表示未关联请求；matchAtSend 仅按发送时配置比较）：\n").append(AttendanceTracePolicy.cleanExport(p.getString("attendanceTraceLog","")));
                 out.append("改写计数：").append(p.getLong("replaced")).append(" / ").append(p.getLong("registrationWrites")).append(" / ").append(p.getLong("nameReads")).append("\n");
             }
         }catch(RuntimeException e){out.append("控制端读取异常：").append(e.getClass().getSimpleName()).append("\n");}

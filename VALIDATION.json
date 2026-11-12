@@ -1,6 +1,6 @@
 {
   "version": "0.12.5-alpha",
-  "status": "source, DEX and aligned unsigned APK complete; original keystore missing; not an installable delivery",
+  "status": "0.12.5-alpha signed with user-supplied original keystore; signature and alignment verified; device runtime validation pending",
   "jvm_checks": {
     "groups": 18,
     "checks": 287,
@@ -26,8 +26,11 @@
     "installable_delivery": false
   },
   "signing": {
-    "original_keystore_available": false,
-    "replacement_key_generated": false
+    "original_keystore_available": true,
+    "alias": "locationlab",
+    "replacement_key_generated": false,
+    "certificate_matches_uploaded_keystore": true,
+    "certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277"
   },
   "profile": {
     "public_fields": 26,
@@ -48,5 +51,17 @@
     "legacy_rom_mapping_enabled": false,
     "device_runtime_tested": false
   },
-  "previous_validation": "docs/VALIDATION-0.12.4.json"
+  "previous_validation": "docs/VALIDATION-0.12.4.json",
+  "apk": {
+    "filename": "K70-LocationLab-0.12.5-alpha.apk",
+    "bytes": 169049,
+    "sha256": "6645a3939562c2f70ec4d5f3979f9961abd604e028c9b71147ebb5ab7a562fb2",
+    "version_code": 19,
+    "min_sdk": 36,
+    "target_sdk": 36,
+    "signature_verified": true,
+    "alignment_verified": true,
+    "signing_scheme": "v3",
+    "device_runtime_tested": false
+  }
 }

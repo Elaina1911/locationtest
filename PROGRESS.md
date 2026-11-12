@@ -1,4 +1,4 @@
-# 0.12.5-alpha：按附件档案一键设置（待原密钥签名）
+# 0.12.5-alpha：按附件档案一键设置（已完成原密钥签名）
 
 用户反馈上一版基本可用、打卡未见异常，但型号未改变；该结论仅作为用户报告记录，不当作本次运行验证。
 
@@ -6,7 +6,7 @@
 
 8.6.9（8060950）基础参数改为指定类、签名和返回字段校验后的待验证路径；旧版 ROM 混淆映射保持关闭。定位确认、设备参数确认、当前 ID 交付分别显示，不把累计计数或一项确认当作全部生效。
 
-18 组 287 项 JVM 检查通过。Android 16 平台与 Xposed API 82 全源码编译通过；本次使用 OpenJDK 21 的 javac 生成 Java 8 字节码。未在测试机上运行。当前会话没有原签名文件，构建不会生成替代密钥；签名交付待原密钥重新附加。详见 docs/ONE-CLICK-SETTINGS.md 和 VALIDATION.json。上一版验证记录保存在 docs/VALIDATION-0.12.4.json。
+18 组 287 项 JVM 检查通过。Android 16 平台与 Xposed API 82 全源码编译通过；本次使用 OpenJDK 21 的 javac 生成 Java 8 字节码。未在测试机上运行。用户已重新附加原签名文件，locationlab 别名可用；0.12.5 已用该密钥签名，证书与上传密钥一致，签名和 APK 对齐验证通过，未生成替代密钥。详见 docs/ONE-CLICK-SETTINGS.md 和 VALIDATION.json。上一版验证记录保存在 docs/VALIDATION-0.12.4.json。
 
 ---
 

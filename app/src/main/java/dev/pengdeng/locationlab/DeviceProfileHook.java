@@ -18,7 +18,7 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
-/** Feishu 8.5.4 metadata and opt-in miniapp response adapters. */
+/** Feishu-scoped adapters selected by runtime signatures, fields and observed values. */
 final class DeviceProfileHook {
     private static final String PKG = "com.ss.android.lark";
     private static final String BUILDER = "com.ss.android.lark.passport.device.service.impl.deviceid.a";
@@ -31,8 +31,7 @@ final class DeviceProfileHook {
     private static boolean miniappCandidate(String name) {
         return (name.startsWith(LEGACY_PLUGIN+"$")||name.startsWith(OPEN_PLUGIN+"$"))&&!name.endsWith("$LarkApiGetDeviceIdCtrlResponse");
     }
-    private volatile boolean idEligible;
-    private volatile String idMode="UNSUPPORTED";
+    private static final String ID_MODE="RUNTIME_STRUCTURE_ONLY";
     private final AtomicLong idWrapped=new AtomicLong(),idCallbacks=new AtomicLong(),idErrors=new AtomicLong();
     private volatile String idLastError="";
     private final AtomicLong idForwarded=new AtomicLong(),idMatches=new AtomicLong();
@@ -61,7 +60,7 @@ final class DeviceProfileHook {
     private final AtomicLong registrationWrites = new AtomicLong(), nameReads = new AtomicLong();
     private volatile Bundle config;
     private volatile long readAt;
-    private volatile boolean fault, started, supportedVersion;
+    private volatile boolean fault, started;
     private volatile String installedVersion="UNKNOWN";
     private volatile long installedVersionCode;
     private volatile int hooks;
@@ -72,7 +71,7 @@ final class DeviceProfileHook {
 
     void install(XC_LoadPackage.LoadPackageParam lp) {
         if (!PKG.equals(lp.packageName)) return;
-        XposedBridge.log("LocationLab device v19: PACKAGE_LOADED process="+lp.processName);
+        XposedBridge.log("LocationLab device v20: PACKAGE_LOADED process="+lp.processName);
         try {
             XposedHelpers.findAndHookMethod(ClassLoader.class, "loadClass", String.class, boolean.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
@@ -99,9 +98,9 @@ final class DeviceProfileHook {
         try{
             if(!PKG.equals(context.getPackageName()))return;
             phase=stage;pollingContext=context;
-            try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();supportedVersion=DeviceCompatibilityPolicy.metadataEligible(installedVersion,installedVersionCode);idEligible=DeviceCompatibilityPolicy.idEligible(installedVersion,installedVersionCode);idMode=DeviceCompatibilityPolicy.idMode(installedVersion,installedVersionCode);versionError="";}
-            catch(Throwable e){supportedVersion=false;idEligible=false;idMode="UNSUPPORTED";versionError=e.getClass().getSimpleName();}
-            XposedBridge.log("LocationLab device v19: "+stage+" process="+Application.getProcessName());
+            try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();versionError="";}
+            catch(Throwable e){versionError=e.getClass().getSimpleName();}
+            XposedBridge.log("LocationLab device v20: "+stage+" process="+Application.getProcessName());
             Bundle probe=new Bundle();probe.putString("phase",stage);probe.putString("process",Application.getProcessName());probe.putString("error",versionError);
             try{context.getContentResolver().call(ControlProvider.URI,"deviceProbe",PKG,probe);}catch(Throwable e){logError("probe:"+e.getClass().getSimpleName());}
             start(context);
@@ -116,7 +115,6 @@ final class DeviceProfileHook {
         }catch(Throwable e){logError("initialize:"+e.getClass().getSimpleName());}
     }
     private void attachSafe(Class<?> type){
-        if(ROM.equals(type.getName())&&!DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode)){classErrors.put(type.getName(),"LEGACY_ROM_DISABLED");return;}
         int before=hooks+idHooks;
         try{
             if(miniappCandidate(type.getName())&&!DeviceCompatibilityPolicy.successCallback(type))return;
@@ -129,10 +127,10 @@ final class DeviceProfileHook {
         String message=error.getMessage();
         return error instanceof IllegalArgumentException && message!=null && message.matches("[A-Z_]{1,60}")?message:error.getClass().getSimpleName();
     }
-    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v19: "+message);}}
+    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v20: "+message);}}
     private boolean active(Bundle c) {
         long now = SystemClock.elapsedRealtime();
-        return supportedVersion && !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
+        return !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
                 c.getBoolean("deviceEnabled"), c.getLong("deviceWall"), c.getLong("deviceElapsed"),
                 c.getLong("hookWall"), c.getLong("hookElapsed"), System.currentTimeMillis(), now);
     }
@@ -196,7 +194,8 @@ final class DeviceProfileHook {
             XposedBridge.hookMethod(method,new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
                     Bundle c=config;
-                    if (!DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode)||!active(c)||p.hasThrowable()||!(p.getResult() instanceof String)) return;
+                    if (!active(c)||p.hasThrowable()||!(p.getResult() instanceof String)) return;
+                    if(!DeviceRegistrationPolicy.romOriginalMatches(p.method.getName(),(String)p.getResult(),android.os.Build.MODEL,android.os.Build.BRAND,android.os.Build.VERSION.RELEASE))return;
                     String value=DeviceRegistrationPolicy.romValue(p.method.getName(),c.getString("device_model"),c.getString("device_brand"),c.getString("os_version"));
                     if (value!=null) { p.setResult(value); nameReads.incrementAndGet(); lastRewriteRevision=c.getString("deviceRevision",""); }
                 }
@@ -204,7 +203,7 @@ final class DeviceProfileHook {
         }
     }
     private boolean androidIdActive(Bundle c) {
-        return c!=null && AndroidIdPolicy.active(idEligible,fault,c.getBoolean("androidIdEnabled"),
+        return c!=null && AndroidIdPolicy.active(androidIdInstalled,fault,c.getBoolean("androidIdEnabled"),
                 c.getString("androidIdTarget"),readAt,SystemClock.elapsedRealtime(),c.getLong("androidIdWall"),
                 c.getLong("androidIdElapsed"),c.getLong("androidIdHookWall"),c.getLong("androidIdHookElapsed"),System.currentTimeMillis());
     }
@@ -214,7 +213,7 @@ final class DeviceProfileHook {
             XposedHelpers.findAndHookMethod(android.provider.Settings.Secure.class,"getString",
                 android.content.ContentResolver.class,String.class,new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
-                    if(!idEligible || p.hasThrowable() || !"android_id".equals(p.args[1]))return;
+                    if(p.hasThrowable() || !"android_id".equals(p.args[1]))return;
                     Object raw=p.getResult();if(raw!=null && !(raw instanceof String))return;
                     String original=(String)raw;Bundle c=config;
                     boolean active=androidIdActive(c);
@@ -230,7 +229,7 @@ final class DeviceProfileHook {
     }
     private boolean idActive(Bundle c) {
         long now = SystemClock.elapsedRealtime();
-        return idEligible && !fault && c != null && now >= readAt && now - readAt < 6000
+        return !fault && c != null && now >= readAt && now - readAt < 6000
                 && MiniappDeviceIdProxy.valid(c.getString("miniappDeviceId")) && DeviceProfilePolicy.lease(
                 c.getBoolean("miniappIdEnabled"), c.getLong("miniappIdWall"), c.getLong("miniappIdElapsed"),
                 c.getLong("miniappIdHookWall"), c.getLong("miniappIdHookElapsed"), System.currentTimeMillis(), now);
@@ -244,7 +243,7 @@ final class DeviceProfileHook {
         // Wrap each instance once, without changing shared hash utilities or swapping fields during callbacks.
         int count = XposedBridge.hookAllConstructors(type, new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam p) {
-                if (p.hasThrowable() || !idEligible) return;
+                if (p.hasThrowable()) return;
                 try {
                     Object delegate = callback.get(p.thisObject);
                     if (delegate == null) return;
@@ -282,11 +281,11 @@ final class DeviceProfileHook {
                     Bundle stats = new Bundle(); stats.putString("process", Application.getProcessName());
                     stats.putBoolean("active", active(config)); stats.putBoolean("fault", fault);
                     stats.putString("installedVersion",installedVersion);stats.putLong("installedVersionCode",installedVersionCode);
-                    stats.putBoolean("supportedVersion", supportedVersion); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
-                    stats.putInt("deviceHookVersion",19); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
+                    stats.putBoolean("supportedVersion", hooks>0); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
+                    stats.putInt("deviceHookVersion",20); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
                     stats.putString("appliedRevision",config==null?"":config.getString("deviceRevision",""));
                     stats.putString("lastRewriteRevision",lastRewriteRevision);
-                    stats.putBoolean("idEligible",idEligible);stats.putString("idCompatibilityMode",idMode);
+                    stats.putBoolean("idEligible",true);stats.putString("idCompatibilityMode",ID_MODE);
                     stats.putLong("miniappIdWrapped",idWrapped.get());stats.putLong("miniappIdCallbacks",idCallbacks.get());
                     stats.putLong("miniappIdErrors",idErrors.get());stats.putString("miniappIdLastError",idLastError);
                     stats.putLong("miniappIdForwarded",idForwarded.get());stats.putLong("miniappIdMatches",idMatches.get());

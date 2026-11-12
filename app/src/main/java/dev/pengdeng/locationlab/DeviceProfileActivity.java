@@ -61,7 +61,7 @@ public final class DeviceProfileActivity extends Activity {
         });
         ui.action(summary, "采集这台手机的信息", "查看当前手机参数，或导出给另一台手机使用", false, v -> startActivity(new Intent(this, DeviceCaptureActivity.class)));
         LinearLayout simulation = ui.card(page); ui.section(simulation, "准备模拟的设备");
-        ui.text(simulation, "8.5.4 使用已核对的设备路径；8.6.9 仅尝试经过结构与字段校验的设备 JSON 和注册字段，旧版 ROM 混淆方法保持停用。可覆盖基础参数，不是完整设备身份复制，也不改变登录授权判断。", 14, LabUi.MUTED);
+        ui.text(simulation, "不限制飞书版本号；仅在设备接口、字段和原始返回值符合预期时处理。可覆盖基础参数，不是完整设备身份复制，也不改变登录授权判断。", 14, LabUi.MUTED);
         if (profile != null) { ui.text(simulation, "手机型号  " + profile.value("device_model") + "\n系统版本  Android " + profile.value("os_version"),16,LabUi.INK); }
         if (profile != null) {
             Bundle display = profile.metadata();
@@ -88,7 +88,7 @@ public final class DeviceProfileActivity extends Activity {
         });
         ui.text(androidIdentity,"下方原值是飞书进程中该方法的原返回值；最近读取值带有时间，不代表 SDK 已刷新缓存或注册 DID 已改变。完整值只在本地页面展示。",13,LabUi.MUTED);
         LinearLayout identity = ui.card(page); ui.section(identity, "小程序 deviceID 返回值测试");
-        ui.text(identity,"在飞书 8.5.4 已核对的小程序成功回调中返回你填写的 64 位十六进制 ID。单独控制，持续 30 分钟。",14,LabUi.MUTED);
+        ui.text(identity,"在结构匹配的小程序成功回调中返回你填写的 64 位十六进制 ID。单独控制，持续 30 分钟。",14,LabUi.MUTED);
         miniappStatus=ui.text(identity,"正在读取小程序 ID 状态…",14,LabUi.INK);
         ui.action(identity,"使用内置模拟 ID 开始","使用你指定的 a4c7…a5a3，持续 30 分钟",true,v->beginMiniappId(MiniappIdPreset.ID));
         ui.action(identity,"自定义目标 ID","查看或调整完整值，再手动开始",false,v->startMiniappId());
@@ -145,14 +145,14 @@ public final class DeviceProfileActivity extends Activity {
     private void updateAndroidIdStatus(Bundle b) {
         if(androidIdStatus==null)return;
         String target=prefs.getString("androidIdTarget",""),revision=prefs.getString("androidIdRevision","");
-        boolean requested=prefs.getBoolean("androidIdEnabled",false),active=false,processed=false,allOff=true,old=false,unsupported=false,fault=false;
+        boolean requested=prefs.getBoolean("androidIdEnabled",false),active=false,processed=false,allOff=true,old=false,fault=false;
         int seen=0,hooks=0;long reads=0,writes=0;
         StringBuilder samples=new StringBuilder();
         java.util.ArrayList<Bundle> all=b==null?null:b.getParcelableArrayList("androidIdObservations",Bundle.class);
         if(all!=null)for(Bundle p:all) {
             long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(age<0||age>=8000)continue;
             seen++;hooks+=p.getInt("androidIdHooks");reads+=p.getLong("androidIdReads");writes+=p.getLong("androidIdWrites");
-            old|=p.getInt("deviceHookVersion")<19;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
+            old|=p.getInt("deviceHookVersion")<20;fault|=p.getBoolean("fault");
             boolean same=revision.equals(p.getString("androidIdRevision",""));
             if(!same||p.getBoolean("androidIdActive"))allOff=false;
             if(same&&p.getBoolean("androidIdActive")&&p.getInt("androidIdHooks")>0) {
@@ -175,11 +175,10 @@ public final class DeviceProfileActivity extends Activity {
         if(!requested)state=seen>0&&allOff?"已确认停止 Android ID 模拟":seen>0?"正在等待停止确认":"Android ID 模拟未开启，尚无进程确认";
         else if(!lease)state="已到期或系统已重启，请重新开启";
         else if(old)state="请强行停止飞书后重新打开，加载新版模块";
-        else if(unsupported)state="ID 测试只允许 8.5.4 和 8.6.9；8.6.9 仍待设备验证";
         else if(fault)state="飞书端报告故障，请查看连接诊断";
         else if(active)state=processed?"本次读取已返回目标 Android ID":"已确认开启，等待新的 Android ID 读取";
         else state=seen==0?"等待飞书进程回报":"尚未确认开启，请检查接口和连接";
-        androidIdStatus.setText(state+"\n8.6.9 为待验证兼容模式，接口读取不等于宿主 DID 更新"+"\n目标值："+(AndroidIdPolicy.valid(target)?target:"未设置")
+        androidIdStatus.setText(state+"\n不限制飞书版本；接口读取不等于宿主 DID 更新"+"\n目标值："+(AndroidIdPolicy.valid(target)?target:"未设置")
                 +"\n接口 "+hooks+" · 累计读取 "+reads+" · 累计替换 "+writes+samples);
     }
     private void startMiniappId() {
@@ -215,12 +214,11 @@ public final class DeviceProfileActivity extends Activity {
     }
     private void updateMiniappStatus(Bundle b) {
         if(miniappStatus==null)return;
-        boolean requested=prefs.getBoolean("miniappIdEnabled",false),active=false,processed=false,pending=false,old=false,unsupported=false,fault=false;
+        boolean requested=prefs.getBoolean("miniappIdEnabled",false),active=false,processed=false,pending=false,old=false,fault=false;
         String revision=prefs.getString("miniappIdRevision","");
         int seen=0,hooks=0;long count=0,wrapped=0,callbacks=0,errors=0;String lastError="";
         String actualVersion=b==null?"UNKNOWN":b.getString("targetVersionName","UNKNOWN");
         long actualVersionCode=b==null?0:b.getLong("targetVersionCode");
-        if(actualVersionCode>0 && !DeviceCompatibilityPolicy.idEligible(actualVersion,actualVersionCode))unsupported=true;
         java.util.ArrayList<Bundle> all=b==null?null:b.getParcelableArrayList("deviceProcesses",Bundle.class);
         if(all!=null)for(Bundle p:all){
             long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(age<0||age>=8000)continue;
@@ -228,7 +226,7 @@ public final class DeviceProfileActivity extends Activity {
             wrapped+=p.getLong("miniappIdWrapped");callbacks+=p.getLong("miniappIdCallbacks");errors+=p.getLong("miniappIdErrors");
             if(!p.getString("miniappIdLastError","").isEmpty())lastError=p.getString("miniappIdLastError");
             if(actualVersionCode==0){actualVersion=p.getString("installedVersion","UNKNOWN");actualVersionCode=p.getLong("installedVersionCode");}
-            old|=p.getInt("deviceHookVersion")<19;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
+            old|=p.getInt("deviceHookVersion")<20;fault|=p.getBoolean("fault");
             boolean same=revision.equals(p.getString("miniappIdRevision",""));
             if(!same||p.getBoolean("miniappIdActive"))pending=true;
             if(same&&p.getBoolean("miniappIdActive")&&p.getInt("miniappIdHooks")>0) {
@@ -242,13 +240,12 @@ public final class DeviceProfileActivity extends Activity {
         if(!requested)text=seen>0&&pending?"正在等待飞书确认停止":"小程序 ID 模拟未开启";
         else if(fault)text="飞书端报告接口故障，请查看连接诊断";
         else if(old)text="请强行停止飞书后重新打开，加载新版模块";
-        else if(unsupported)text="当前飞书 "+actualVersion+"（"+actualVersionCode+"）不在本版 ID 测试范围；允许 8.5.4 和待验证的 8.6.9";
         else if(errors>0&&!processed)text="已捕获返回值处理异常，请复制诊断："+lastError;
         else if(active)text=processed?"本次字段匹配且原回调已正常完成":"已确认开启，等待 getDeviceID 成功回调";
         else if(seen==0)text="尚未收到飞书进程回报，请检查作用域并重新打开飞书";
         else if(hooks==0)text="未找到 ID 回调接口，请复制诊断中的实际版本和 classStatus";
-        else text="当前未确认启用；请检查连接、租期及支持版本";
-        miniappStatus.setText(text+("8.6.9".equals(actualVersion)?"\n8.6.9：运行时结构兼容，尚未实机验证":"")+"\n准备返回："+MiniappIdPreset.initial(prefs.getString("miniappDeviceId",""))+"\n接口 "+hooks+" · 累计返回值替换 "+count+" 次\n回调包装 "+wrapped+" · 收到响应 "+callbacks+" · 处理异常 "+errors);
+        else text="当前未确认启用；请检查连接、租期及接口状态";
+        miniappStatus.setText(text+"\n不限制版本；实际飞书 "+actualVersion+"（"+actualVersionCode+"）"+"\n准备返回："+MiniappIdPreset.initial(prefs.getString("miniappDeviceId",""))+"\n接口 "+hooks+" · 累计返回值替换 "+count+" 次\n回调包装 "+wrapped+" · 收到响应 "+callbacks+" · 处理异常 "+errors);
     }
     private void enable() {
         try {
@@ -294,11 +291,10 @@ public final class DeviceProfileActivity extends Activity {
             boolean requested=prefs.getBoolean("deviceEnabled",false);
             boolean lease=DeviceProfilePolicy.lease(requested,prefs.getLong("deviceWall",0),prefs.getLong("deviceElapsed",0),b.getLong("hookStartWall"),b.getLong("hookStart"),System.currentTimeMillis(),SystemClock.elapsedRealtime());
             java.util.ArrayList<Bundle> processes=b.getParcelableArrayList("deviceProcesses",Bundle.class);
-            boolean active=false,processed=false,fault=false,old=false,unsupported=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
+            boolean active=false,processed=false,fault=false,old=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
             if(processes!=null)for(Bundle p:processes){long a=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(a<0||a>=8000)continue;seen++;totalHooks+=p.getInt("hooks");
-                for(String key:new String[]{"configError","heartbeatError","versionError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
-                if(p.getInt("deviceHookVersion")<19){old=true;allOff=false;continue;}
-                if(!p.getBoolean("supportedVersion"))unsupported=true;
+                for(String key:new String[]{"configError","heartbeatError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
+                if(p.getInt("deviceHookVersion")<20){old=true;allOff=false;continue;}
                 if(p.getBoolean("fault"))fault=true;
                 boolean same=revision.equals(p.getString("appliedRevision",""));
                 if(!same||p.getBoolean("active"))allOff=false;
@@ -310,7 +306,6 @@ public final class DeviceProfileActivity extends Activity {
             else if(!lease){heading="本次设备模拟已到期";note="重新按“开始设备信息模拟”可再使用 30 分钟。";}
             else if(fault){heading="设备接口异常";note="部分进程已停止改写，请查看技术详情。";}
             else if(old){heading="等待飞书加载新版模块";note="到飞书应用设置按“强行停止”，然后重新打开飞书。";}
-            else if(unsupported){heading="当前飞书版本未适配";note="设备参数支持 8.5.4 及 8.6.9（8060950）的待验证接口。";}
             else if(!lastError.isEmpty()){heading="飞书连接或配置读取出错";note="错误类型："+lastError+"。请导出上方连接诊断。";}
             else if(seen>0&&totalHooks==0){heading="飞书已回报，但尚未找到设备接口";note="不需要再次打卡。请导出连接诊断，核对接口和加载阶段。";}
             else if(active){heading=processed?"已处理设备信息请求":"设备信息模拟已开启";note=confirmed+" 个飞书进程已确认本次设置。"+(processed?"这不代表设备 ID 或考勤身份已复制。":"等待飞书读取型号、名称等信息。");}

@@ -4,19 +4,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-/** Version eligibility is separate from runtime structure validation and device verification. */
+/** Runtime structure validation only; installed app versions are diagnostic metadata. */
 public final class DeviceCompatibilityPolicy {
     private DeviceCompatibilityPolicy() {}
-    public static boolean metadata(String version,long code) { return "8.5.4".equals(version)&&code==8050450L; }
-    public static boolean metadataEligible(String version,long code) {
-        return metadata(version,code)||("8.6.9".equals(version)&&code==8060950L);
-    }
-    public static boolean idEligible(String version,long code) {
-        return metadata(version,code)||("8.6.9".equals(version)&&code>0);
-    }
-    public static String idMode(String version,long code) {
-        return metadata(version,code)?"STATIC_CHECKED":idEligible(version,code)?"RUNTIME_STRUCTURE_ONLY":"UNSUPPORTED";
-    }
     public static Method deliveryMethod(Class<?> contract) {
         if(!contract.isInterface())throw new IllegalArgumentException("CALLBACK_NOT_INTERFACE");
         Method found=null;int abstractMethods=0;

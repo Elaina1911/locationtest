@@ -28,19 +28,6 @@ public final class DeviceCompatibilityPolicyTest {
     private static void check(boolean b){n++;if(!b)throw new AssertionError("check "+n);}
     private static void rejects(Runnable action){try{action.run();throw new AssertionError("accepted invalid structure");}catch(IllegalArgumentException expected){n++;}}
     public static void main(String[] args) throws Exception {
-        check(DeviceCompatibilityPolicy.metadata("8.5.4",8050450));
-        check(!DeviceCompatibilityPolicy.metadata("8.6.9",8060950));
-        check(!DeviceCompatibilityPolicy.metadata("8.5.4",1));
-        check(DeviceCompatibilityPolicy.metadataEligible("8.6.9",8060950));
-        check(DeviceCompatibilityPolicy.metadataEligible("8.5.4",8050450));
-        check(!DeviceCompatibilityPolicy.metadataEligible("8.6.9",8060951));
-        check(!DeviceCompatibilityPolicy.metadataEligible("8.6.8",8060850));
-        check(DeviceCompatibilityPolicy.idEligible("8.6.9",8060950));
-        check(!DeviceCompatibilityPolicy.idEligible("8.6.9",0));
-        check(!DeviceCompatibilityPolicy.idEligible("8.7.0",8070050));
-        check(DeviceCompatibilityPolicy.idMode("8.6.9",8060950).equals("RUNTIME_STRUCTURE_ONLY"));
-        check(DeviceCompatibilityPolicy.idMode("8.5.4",8050450).equals("STATIC_CHECKED"));
-        check(DeviceCompatibilityPolicy.idMode("8.6.8",8060850).equals("UNSUPPORTED"));
         check(DeviceCompatibilityPolicy.deliveryMethod(Renamed.class).getName().equals("deliver"));
         rejects(()->DeviceCompatibilityPolicy.deliveryMethod(Wrong.class));
         rejects(()->DeviceCompatibilityPolicy.deliveryMethod(Multiple.class));
@@ -60,7 +47,7 @@ public final class DeviceCompatibilityPolicyTest {
         Renamed badConfig=(Renamed)MiniappDeviceIdProxy.wrap(Renamed.class,delegate,LarkApiGetDeviceIdCtrlResponse.class.getName(),()->{throw new IllegalStateException();},()->{},calls::incrementAndGet,e->errors.incrementAndGet());
         LarkApiGetDeviceIdCtrlResponse original=new LarkApiGetDeviceIdCtrlResponse();original.mDeviceId="0".repeat(64);badConfig.deliver(original);
         check(original.mDeviceId.equals("0".repeat(64)));check(delivered.get()==original);check(errors.get()==1&&calls.get()==2);
-        System.out.println("DeviceCompatibilityPolicyTest: "+n+" checks passed (authored structures; no 8.6.9 APK or device execution)");
+        System.out.println("DeviceCompatibilityPolicyTest: "+n+" checks passed (runtime structure fixtures; no device execution)");
     }
 }
 

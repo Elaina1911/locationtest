@@ -63,6 +63,9 @@ public final class ControlProvider extends ContentProvider {
                     clean.putBoolean("idEligible",extras.getBoolean("idEligible"));clean.putString("idCompatibilityMode",limited(extras.getString("idCompatibilityMode","UNSUPPORTED"),40));
                     clean.putLong("miniappIdWrapped",extras.getLong("miniappIdWrapped"));clean.putLong("miniappIdCallbacks",extras.getLong("miniappIdCallbacks"));
                     clean.putLong("miniappIdErrors",extras.getLong("miniappIdErrors"));clean.putString("miniappIdLastError",limited(extras.getString("miniappIdLastError",""),80));
+                    for(String key:new String[]{"miniappIdForwarded","miniappIdMatches","miniappIdDeliveryAt"})clean.putLong(key,extras.getLong(key));
+                    for(String key:new String[]{"miniappIdDeliveryObserved","miniappIdDeliveryTargetActive","miniappIdDeliveryMatched","miniappIdDeliveryForwarded"})clean.putBoolean(key,extras.getBoolean(key));
+                    for(String key:new String[]{"miniappIdDeliveryRevision","miniappIdDeliveryReason"})clean.putString(key,limited(extras.getString(key,""),80));
                     clean.putString("installedVersion",limited(extras.getString("installedVersion","UNKNOWN"),60));
                     clean.putLong("installedVersionCode",extras.getLong("installedVersionCode"));
                     clean.putInt("hooks", extras.getInt("hooks")); clean.putLong("replaced", extras.getLong("replaced"));

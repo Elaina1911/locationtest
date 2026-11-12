@@ -35,6 +35,12 @@ final class DeviceProfileHook {
     private volatile String idMode="UNSUPPORTED";
     private final AtomicLong idWrapped=new AtomicLong(),idCallbacks=new AtomicLong(),idErrors=new AtomicLong();
     private volatile String idLastError="";
+    private final AtomicLong idForwarded=new AtomicLong(),idMatches=new AtomicLong();
+    private volatile IdDeliverySample idDelivery;
+    private static final class IdDeliverySample {
+        final MiniappDeviceIdProxy.Delivery event;final long at;
+        IdDeliverySample(MiniappDeviceIdProxy.Delivery event,long at){this.event=event;this.at=at;}
+    }
     private final AtomicLong idReplaced = new AtomicLong();
     private volatile int idHooks;
     private boolean androidIdInstalled;
@@ -66,7 +72,7 @@ final class DeviceProfileHook {
 
     void install(XC_LoadPackage.LoadPackageParam lp) {
         if (!PKG.equals(lp.packageName)) return;
-        XposedBridge.log("LocationLab device v17: PACKAGE_LOADED process="+lp.processName);
+        XposedBridge.log("LocationLab device v18: PACKAGE_LOADED process="+lp.processName);
         try {
             XposedHelpers.findAndHookMethod(ClassLoader.class, "loadClass", String.class, boolean.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
@@ -95,7 +101,7 @@ final class DeviceProfileHook {
             phase=stage;pollingContext=context;
             try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();supportedVersion=DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode);idEligible=DeviceCompatibilityPolicy.idEligible(installedVersion,installedVersionCode);idMode=DeviceCompatibilityPolicy.idMode(installedVersion,installedVersionCode);versionError="";}
             catch(Throwable e){supportedVersion=false;idEligible=false;idMode="UNSUPPORTED";versionError=e.getClass().getSimpleName();}
-            XposedBridge.log("LocationLab device v17: "+stage+" process="+Application.getProcessName());
+            XposedBridge.log("LocationLab device v18: "+stage+" process="+Application.getProcessName());
             Bundle probe=new Bundle();probe.putString("phase",stage);probe.putString("process",Application.getProcessName());probe.putString("error",versionError);
             try{context.getContentResolver().call(ControlProvider.URI,"deviceProbe",PKG,probe);}catch(Throwable e){logError("probe:"+e.getClass().getSimpleName());}
             start(context);
@@ -122,7 +128,7 @@ final class DeviceProfileHook {
         String message=error.getMessage();
         return error instanceof IllegalArgumentException && message!=null && message.matches("[A-Z_]{1,60}")?message:error.getClass().getSimpleName();
     }
-    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v17: "+message);}}
+    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v18: "+message);}}
     private boolean active(Bundle c) {
         long now = SystemClock.elapsedRealtime();
         return supportedVersion && !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
@@ -241,11 +247,16 @@ final class DeviceProfileHook {
                 try {
                     Object delegate = callback.get(p.thisObject);
                     if (delegate == null) return;
-                    Object wrapped = MiniappDeviceIdProxy.wrap(contract, delegate, responseName,
-                        () -> { Bundle c = config; return idActive(c) ? c.getString("miniappDeviceId") : null; },
-                        () -> { idReplaced.incrementAndGet(); Bundle c = config; idLastRevision = c == null ? "" : c.getString("miniappIdRevision", ""); },
-                        () -> idCallbacks.incrementAndGet(),
-                        error -> { idErrors.incrementAndGet();idLastError=error; });
+                    Object wrapped = MiniappDeviceIdProxy.wrapObserved(contract,delegate,responseName,
+                        () -> { Bundle c=config;return new MiniappDeviceIdProxy.Target(idActive(c)?c.getString("miniappDeviceId"):null,c==null?"":c.getString("miniappIdRevision","")); },
+                        event -> {
+                            idCallbacks.incrementAndGet();
+                            if(event.rewritten){idReplaced.incrementAndGet();idLastRevision=event.revision;}
+                            if(event.forwarded)idForwarded.incrementAndGet();
+                            if(event.forwarded&&event.matchesTarget)idMatches.incrementAndGet();
+                            if(!event.error.isEmpty()){idErrors.incrementAndGet();idLastError=event.error;}
+                            idDelivery=new IdDeliverySample(event,SystemClock.elapsedRealtime());
+                        });
                     callback.set(p.thisObject, wrapped);idWrapped.incrementAndGet();
                 } catch (Throwable e) { classErrors.put(type.getName(), e.getClass().getSimpleName()); }
             }
@@ -271,12 +282,20 @@ final class DeviceProfileHook {
                     stats.putBoolean("active", active(config)); stats.putBoolean("fault", fault);
                     stats.putString("installedVersion",installedVersion);stats.putLong("installedVersionCode",installedVersionCode);
                     stats.putBoolean("supportedVersion", supportedVersion); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
-                    stats.putInt("deviceHookVersion",17); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
+                    stats.putInt("deviceHookVersion",18); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
                     stats.putString("appliedRevision",config==null?"":config.getString("deviceRevision",""));
                     stats.putString("lastRewriteRevision",lastRewriteRevision);
                     stats.putBoolean("idEligible",idEligible);stats.putString("idCompatibilityMode",idMode);
                     stats.putLong("miniappIdWrapped",idWrapped.get());stats.putLong("miniappIdCallbacks",idCallbacks.get());
                     stats.putLong("miniappIdErrors",idErrors.get());stats.putString("miniappIdLastError",idLastError);
+                    stats.putLong("miniappIdForwarded",idForwarded.get());stats.putLong("miniappIdMatches",idMatches.get());
+                    IdDeliverySample delivered=idDelivery;
+                    if(delivered!=null){
+                        stats.putBoolean("miniappIdDeliveryObserved",true);stats.putLong("miniappIdDeliveryAt",delivered.at);
+                        stats.putString("miniappIdDeliveryRevision",delivered.event.revision);stats.putString("miniappIdDeliveryReason",delivered.event.reason);
+                        stats.putBoolean("miniappIdDeliveryTargetActive",delivered.event.targetActive);
+                        stats.putBoolean("miniappIdDeliveryMatched",delivered.event.matchesTarget);stats.putBoolean("miniappIdDeliveryForwarded",delivered.event.forwarded);
+                    }
                     stats.putInt("miniappIdHooks",idHooks); stats.putLong("miniappIdReplaced",idReplaced.get());
                     stats.putBoolean("miniappIdActive",idActive(config));
                     stats.putString("miniappIdRevision",config==null?"":config.getString("miniappIdRevision",""));

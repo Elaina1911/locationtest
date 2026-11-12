@@ -24,7 +24,7 @@ final class ConnectionReport {
         return out.toString();
     }
     static String build(Context context){
-        StringBuilder out=new StringBuilder("定位实验室 0.12.3 连接诊断\n");
+        StringBuilder out=new StringBuilder("定位实验室 0.12.4 连接诊断\n");
         out.append("生成时间(ms)：").append(System.currentTimeMillis()).append("\n");
         out.append("说明：仅报告观测状态；没有回报不能证明未注入。未包含设备ID、坐标或登录凭证。\n");
         SharedPreferences prefs=context.getSharedPreferences(ControlProvider.PREFS,0);
@@ -33,30 +33,59 @@ final class ConnectionReport {
         out.append("Android ID 测试开关：").append(prefs.getBoolean("androidIdEnabled",false)).append("\n");
         out.append("定位开关：").append(prefs.getBoolean("enabled",false)).append("\n");
         out.append("小程序 ID 测试开关：").append(prefs.getBoolean("miniappIdEnabled",false)).append("\n");
-        out.append("小程序 ID 返回值覆盖：已加入 8.5.4 回调适配，运行结果以进程计数为准\n");
+        out.append("小程序 ID：8.5.4 及 8.6.9 待验证兼容；分别核验当前设置、字段匹配与回调完成\n");
         try{
             Bundle b=context.getContentResolver().call(ControlProvider.URI,"status",null,null);
             out.append(summary(b)).append("\n");if(b==null)return out.toString();
+            appendLocation(out,prefs,b);
             out.append("系统后端版本：").append(b.getInt("backendVersion")).append("\n系统状态：").append(b.getString("state","UNKNOWN")).append("\n");
             out.append("最近拒绝记录年龄(ms)：").append(b.getLong("deviceDeniedAt",0)>0?SystemClock.elapsedRealtime()-b.getLong("deviceDeniedAt"): -1).append("\n");
             ArrayList<Bundle> probes=b.getParcelableArrayList("deviceProbes",Bundle.class);
             if(probes!=null)for(Bundle p:probes){out.append("\n启动阶段记录\n");append(out,p,new String[]{"process","phase","error"});out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n");}
             ArrayList<Bundle> all=b.getParcelableArrayList("deviceProcesses",Bundle.class);
-            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v17，可用于区分加载与通信问题。\n");
+            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v18，可用于区分加载与通信问题。\n");
             if(all!=null)for(Bundle p:all){out.append("\n飞书进程\n");append(out,p,new String[]{"process","phase","installedVersion","idCompatibilityMode","miniappIdLastError","configReason","configError","heartbeatError","versionError","classStatus"});
                 out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n版本：").append(p.getInt("deviceHookVersion")).append("\n接口数：").append(p.getInt("hooks"));
                 out.append("\n实际飞书版本码：").append(p.getLong("installedVersionCode"));
-                out.append("\n支持版本：").append(p.getBoolean("supportedVersion")).append("\n启用：").append(p.getBoolean("active")).append("\n故障：").append(p.getBoolean("fault"));
-                out.append("\n收到本次设置：").append(!prefs.getString("deviceRevision","").isEmpty()&&prefs.getString("deviceRevision","").equals(p.getString("appliedRevision",""))).append("\n");
+                out.append("\n基础参数支持版本：").append(p.getBoolean("supportedVersion")).append("\n基础参数启用：").append(p.getBoolean("active")).append("\n故障：").append(p.getBoolean("fault"));
+                out.append("\n基础参数收到本次设置：").append(!prefs.getString("deviceRevision","").isEmpty()&&prefs.getString("deviceRevision","").equals(p.getString("appliedRevision",""))).append("\n");
                 out.append("Android ID 接口数：").append(p.getInt("androidIdHooks")).append("\nAndroid ID 读取次数：").append(p.getLong("androidIdReads"));
                 out.append("\nAndroid ID 替换次数：").append(p.getLong("androidIdWrites")).append("\nAndroid ID 启用：").append(p.getBoolean("androidIdActive")).append("\n");
                 out.append("小程序回调包装：").append(p.getLong("miniappIdWrapped")).append(" / 响应：").append(p.getLong("miniappIdCallbacks")).append(" / 异常：").append(p.getLong("miniappIdErrors")).append("\n");
                 out.append("ID 接口数：").append(p.getInt("miniappIdHooks")).append("\nID 替换计数：").append(p.getLong("miniappIdReplaced"));
                 out.append("\nID 已启用：").append(p.getBoolean("miniappIdActive")).append("\n");
+                appendDelivery(out,prefs,p);
                 out.append("改写计数：").append(p.getLong("replaced")).append(" / ").append(p.getLong("registrationWrites")).append(" / ").append(p.getLong("nameReads")).append("\n");
             }
         }catch(RuntimeException e){out.append("控制端读取异常：").append(e.getClass().getSimpleName()).append("\n");}
         return out.toString();
+    }
+    private static void appendDelivery(StringBuilder out,SharedPreferences prefs,Bundle p) {
+        String revision=prefs.getString("miniappIdRevision","");long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");
+        boolean observed=p.getBoolean("miniappIdDeliveryObserved");
+        String result=ConnectionCheckPolicy.miniapp(prefs.getBoolean("miniappIdEnabled",false),age>=0&&age<8000,
+                revision,p.getString("miniappIdRevision",""),observed,p.getString("miniappIdDeliveryRevision",""),
+                p.getBoolean("miniappIdDeliveryTargetActive"),p.getBoolean("miniappIdDeliveryMatched"),p.getBoolean("miniappIdDeliveryForwarded"));
+        out.append("本次 ID 交付结论：").append(result).append(" · ").append(ConnectionCheckPolicy.miniappText(result)).append("\n");
+        out.append("ID 配置已确认：").append(!revision.isEmpty()&&revision.equals(p.getString("miniappIdRevision",""))).append("\n");
+        out.append("最近交付属于本次设置：").append(observed&&!revision.isEmpty()&&revision.equals(p.getString("miniappIdDeliveryRevision",""))).append("\n");
+        out.append("交付前字段匹配目标：").append(observed?p.getBoolean("miniappIdDeliveryMatched"):"未观察").append("\n");
+        out.append("原回调正常完成：").append(observed?p.getBoolean("miniappIdDeliveryForwarded"):"未观察").append("\n");
+        out.append("交付原因：").append(p.getString("miniappIdDeliveryReason","NOT_OBSERVED")).append("\n");
+        out.append("最近交付年龄(ms)：").append(observed?SystemClock.elapsedRealtime()-p.getLong("miniappIdDeliveryAt"):-1).append("\n");
+        out.append("累计正常交付 / 匹配后正常交付：").append(p.getLong("miniappIdForwarded")).append(" / ").append(p.getLong("miniappIdMatches")).append("\n");
+    }
+    private static void appendLocation(StringBuilder out,SharedPreferences prefs,Bundle b) {
+        long now=SystemClock.elapsedRealtime(),nowWall=System.currentTimeMillis();
+        long elapsed=prefs.getLong("elapsed",0),wall=prefs.getLong("wall",0),duration=prefs.getLong("duration",0);
+        String lease=ConnectionCheckPolicy.locationLease(prefs.getBoolean("enabled",false),wall,elapsed,duration,b.getLong("hookStartWall"),b.getLong("hookStart"),nowWall,now);
+        boolean coordinates=SessionPolicy.coordinatesValid(Double.longBitsToDouble(prefs.getLong("lat",0)),Double.longBitsToDouble(prefs.getLong("lon",0)),prefs.getFloat("accuracy",10));
+        String revision=prefs.getString("locationRevision","");long age=now-b.getLong("heartbeat",-100000);
+        boolean fresh=age>=0&&age<8000,received=!revision.isEmpty()&&revision.equals(b.getString("appliedRevision",""));
+        out.append("定位租期检查：").append(lease).append("\n定位设置年龄(ms)：").append(elapsed>0?now-elapsed:-1);
+        out.append("\n定位租期(ms)：").append(duration).append("\n定位输入有效：").append(coordinates);
+        out.append("\n定位当前设置已确认：").append(fresh&&received).append("\n定位本次改写已观察：").append(fresh&&!revision.isEmpty()&&revision.equals(b.getString("lastRewriteRevision","")));
+        out.append("\n定位运行检查：").append(!fresh?"BACKEND_STALE":!"VALID".equals(lease)?lease:!coordinates?"COORDINATES_INVALID":!received?"WAIT_CONFIG":!"ARMED".equals(b.getString("state"))?"BACKEND_NOT_ARMED":"ARMED").append("\n");
     }
     private static void append(StringBuilder out,Bundle b,String[] keys){for(String key:keys)out.append(key).append(": ").append(b.getString(key,"")).append("\n");}
 }

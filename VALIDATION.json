@@ -1,11 +1,11 @@
 {
-  "version": "0.12.3-alpha",
-  "status": "experimental 8.6.9 ID compatibility APK built; 8.6.9 APK unavailable and device validation pending",
+  "version": "0.12.4-alpha",
+  "status": "delivery-observation and location lease diagnostics APK built; business failure unresolved",
   "jvm_checks": {
-    "groups": 17,
-    "checks": 248,
+    "groups": 18,
+    "checks": 283,
     "passed": true,
-    "scope": "pure JVM policies/adapters, callback proxy, preset selection and authored compatibility structures; no ART or 8.6.9 execution"
+    "scope": "pure JVM policies and authored callback fixtures, including completion/failure and revision changes during delivery"
   },
   "java_syntax_parse": "superseded by successful ECJ compile of all current application sources",
   "uploaded_apk_static_checks": {
@@ -33,10 +33,10 @@
   "android_id_runtime_tested": false,
   "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution",
   "apk": {
-    "filename": "K70-LocationLab-0.12.3-alpha.apk",
-    "bytes": 160775,
-    "sha256": "054937777bb2a4b22278d86143e6f06704fff0ab406de0e1aecf7f680c434241",
-    "version_code": 17,
+    "filename": "K70-LocationLab-0.12.4-alpha.apk",
+    "bytes": 164871,
+    "sha256": "a671c8e110c9d919ffd93758a3267b1b3d48e3579acf6bc20eb00620029d0e15",
+    "version_code": 18,
     "min_sdk": 36,
     "target_sdk": 36,
     "signature_verified": true,
@@ -58,5 +58,30 @@
     "version_name": "8.5.4",
     "version_code": 8050450,
     "sha256": "d3d96e699abb09276c7ca872df1b71328ba0c7fbfc69810292ed86bc4ab6a8ba"
-  }
+  },
+  "user_runtime_report": {
+    "feishu_version": "8.6.9",
+    "version_code": 8060950,
+    "module_hook_version": 17,
+    "main_process_id_response_count": 2,
+    "main_process_id_replacement_count": 2,
+    "proxy_errors": 0,
+    "scope": "previous 0.12.3 counters only; current-target equality, successful forwarding and business result not proven"
+  },
+  "archive_review": {
+    "text_files": 60,
+    "json_records": 465,
+    "json_parse_errors": 0,
+    "delimiter": "_%line%_",
+    "explicit_host_did_found": false,
+    "android_id_found": false,
+    "install_id_found": false,
+    "miniapp_device_id_found": true,
+    "risk_response_codes": {
+      "check_result": 2,
+      "fail_reason": 4
+    },
+    "risk_code_meaning_verified": false
+  },
+  "delivery_observation_runtime_tested": false
 }

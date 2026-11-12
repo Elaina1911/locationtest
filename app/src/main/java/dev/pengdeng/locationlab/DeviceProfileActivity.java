@@ -141,7 +141,7 @@ public final class DeviceProfileActivity extends Activity {
         if(all!=null)for(Bundle p:all) {
             long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(age<0||age>=8000)continue;
             seen++;hooks+=p.getInt("androidIdHooks");reads+=p.getLong("androidIdReads");writes+=p.getLong("androidIdWrites");
-            old|=p.getInt("deviceHookVersion")<17;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
+            old|=p.getInt("deviceHookVersion")<18;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
             boolean same=revision.equals(p.getString("androidIdRevision",""));
             if(!same||p.getBoolean("androidIdActive"))allOff=false;
             if(same&&p.getBoolean("androidIdActive")&&p.getInt("androidIdHooks")>0) {
@@ -217,12 +217,14 @@ public final class DeviceProfileActivity extends Activity {
             wrapped+=p.getLong("miniappIdWrapped");callbacks+=p.getLong("miniappIdCallbacks");errors+=p.getLong("miniappIdErrors");
             if(!p.getString("miniappIdLastError","").isEmpty())lastError=p.getString("miniappIdLastError");
             if(actualVersionCode==0){actualVersion=p.getString("installedVersion","UNKNOWN");actualVersionCode=p.getLong("installedVersionCode");}
-            old|=p.getInt("deviceHookVersion")<17;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
+            old|=p.getInt("deviceHookVersion")<18;unsupported|=!p.getBoolean("idEligible");fault|=p.getBoolean("fault");
             boolean same=revision.equals(p.getString("miniappIdRevision",""));
             if(!same||p.getBoolean("miniappIdActive"))pending=true;
             if(same&&p.getBoolean("miniappIdActive")&&p.getInt("miniappIdHooks")>0) {
                 active=true;
-                if(!revision.isEmpty()&&revision.equals(p.getString("miniappIdLastRevision","")))processed=true;
+                if("MATCHED_AND_FORWARDED".equals(ConnectionCheckPolicy.miniapp(true,true,revision,p.getString("miniappIdRevision",""),
+                        p.getBoolean("miniappIdDeliveryObserved"),p.getString("miniappIdDeliveryRevision",""),p.getBoolean("miniappIdDeliveryTargetActive"),
+                        p.getBoolean("miniappIdDeliveryMatched"),p.getBoolean("miniappIdDeliveryForwarded"))))processed=true;
             }
         }
         String text;
@@ -231,7 +233,7 @@ public final class DeviceProfileActivity extends Activity {
         else if(old)text="请强行停止飞书后重新打开，加载新版模块";
         else if(unsupported)text="当前飞书 "+actualVersion+"（"+actualVersionCode+"）不在本版 ID 测试范围；允许 8.5.4 和待验证的 8.6.9";
         else if(errors>0&&!processed)text="已捕获返回值处理异常，请复制诊断："+lastError;
-        else if(active)text=processed?"已返回指定 ID":"已确认开启，等待 getDeviceID 成功回调";
+        else if(active)text=processed?"本次字段匹配且原回调已正常完成":"已确认开启，等待 getDeviceID 成功回调";
         else if(seen==0)text="尚未收到飞书进程回报，请检查作用域并重新打开飞书";
         else if(hooks==0)text="未找到 ID 回调接口，请复制诊断中的实际版本和 classStatus";
         else text="当前未确认启用；请检查连接、租期及支持版本";
@@ -277,7 +279,7 @@ public final class DeviceProfileActivity extends Activity {
             boolean active=false,processed=false,fault=false,old=false,unsupported=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
             if(processes!=null)for(Bundle p:processes){long a=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(a<0||a>=8000)continue;seen++;totalHooks+=p.getInt("hooks");
                 for(String key:new String[]{"configError","heartbeatError","versionError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
-                if(p.getInt("deviceHookVersion")<17){old=true;allOff=false;continue;}
+                if(p.getInt("deviceHookVersion")<18){old=true;allOff=false;continue;}
                 if(!p.getBoolean("supportedVersion"))unsupported=true;
                 if(p.getBoolean("fault"))fault=true;
                 boolean same=revision.equals(p.getString("appliedRevision",""));

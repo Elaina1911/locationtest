@@ -60,6 +60,11 @@ public final class ControlProvider extends ContentProvider {
                     Bundle clean = new Bundle(); clean.putLong("heartbeat", SystemClock.elapsedRealtime());
                     clean.putBoolean("active", extras.getBoolean("active")); clean.putBoolean("fault", extras.getBoolean("fault"));
                     clean.putBoolean("supportedVersion", extras.getBoolean("supportedVersion"));
+                    clean.putBoolean("idEligible",extras.getBoolean("idEligible"));clean.putString("idCompatibilityMode",limited(extras.getString("idCompatibilityMode","UNSUPPORTED"),40));
+                    clean.putLong("miniappIdWrapped",extras.getLong("miniappIdWrapped"));clean.putLong("miniappIdCallbacks",extras.getLong("miniappIdCallbacks"));
+                    clean.putLong("miniappIdErrors",extras.getLong("miniappIdErrors"));clean.putString("miniappIdLastError",limited(extras.getString("miniappIdLastError",""),80));
+                    clean.putString("installedVersion",limited(extras.getString("installedVersion","UNKNOWN"),60));
+                    clean.putLong("installedVersionCode",extras.getLong("installedVersionCode"));
                     clean.putInt("hooks", extras.getInt("hooks")); clean.putLong("replaced", extras.getLong("replaced"));
                     clean.putInt("deviceHookVersion",extras.getInt("deviceHookVersion"));
                     clean.putLong("registrationWrites",extras.getLong("registrationWrites")); clean.putLong("nameReads",extras.getLong("nameReads"));
@@ -159,6 +164,10 @@ public final class ControlProvider extends ContentProvider {
         }
         if ("status".equals(method)) {
             Bundle b = new Bundle(status);
+            try {
+                android.content.pm.PackageInfo target=getContext().getPackageManager().getPackageInfo("com.ss.android.lark",0);
+                b.putString("targetVersionName",target.versionName);b.putLong("targetVersionCode",target.getLongVersionCode());
+            }catch(android.content.pm.PackageManager.NameNotFoundException missing){b.putString("targetVersionName","NOT_INSTALLED");}
             b.putString("deviceConfigReason",deviceConfiguration().getString("deviceReason","UNKNOWN"));
             b.putString("deviceDenied",deviceDenied);b.putLong("deviceDeniedAt",deviceDeniedAt);
             synchronized(deviceProbes){java.util.ArrayList<Bundle> probes=new java.util.ArrayList<>();for(Bundle probe:deviceProbes.values())probes.add(new Bundle(probe));b.putParcelableArrayList("deviceProbes",probes);}

@@ -1,13 +1,13 @@
 {
-  "version": "0.12.1-alpha",
-  "status": "APK built and signed; device validation pending",
+  "version": "0.12.3-alpha",
+  "status": "experimental 8.6.9 ID compatibility APK built; 8.6.9 APK unavailable and device validation pending",
   "jvm_checks": {
-    "groups": 15,
-    "checks": 214,
+    "groups": 17,
+    "checks": 248,
     "passed": true,
-    "scope": "pure JVM policies, adapters, miniapp callback proxy and Android ID freshness/lease policy; no ART/Xposed execution"
+    "scope": "pure JVM policies/adapters, callback proxy, preset selection and authored compatibility structures; no ART or 8.6.9 execution"
   },
-  "java_syntax_parse": "33 application Java files passed; not Android type checking",
+  "java_syntax_parse": "superseded by successful ECJ compile of all current application sources",
   "uploaded_apk_static_checks": {
     "package": "com.ss.android.lark",
     "version_name": "8.5.4",
@@ -33,10 +33,10 @@
   "android_id_runtime_tested": false,
   "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution",
   "apk": {
-    "filename": "K70-LocationLab-0.12.1-alpha.apk",
-    "bytes": 156679,
-    "sha256": "0408909c65af856a6967fa86d17b64c57f758f9ed9e7917e86d6fcf6e1f8c64e",
-    "version_code": 15,
+    "filename": "K70-LocationLab-0.12.3-alpha.apk",
+    "bytes": 160775,
+    "sha256": "054937777bb2a4b22278d86143e6f06704fff0ab406de0e1aecf7f680c434241",
+    "version_code": 17,
     "min_sdk": 36,
     "target_sdk": 36,
     "signature_verified": true,
@@ -45,5 +45,18 @@
     "certificate_matches_uploaded_original_keystore": true,
     "zipalign_verified": true,
     "xposed_api_class_definitions_packaged": false
+  },
+  "compatibility": {
+    "metadata": "8.5.4 / 8050450 only",
+    "android_id": "8.5.4 and experimental 8.6.9 platform getter",
+    "miniapp_id": "8.5.4 and experimental 8.6.9; exact plugin owner prefixes plus runtime structure checks",
+    "8.6.9_apk_inspected": false,
+    "8.6.9_device_tested": false,
+    "simulation_preset_included": true
+  },
+  "official_download_checked": {
+    "version_name": "8.5.4",
+    "version_code": 8050450,
+    "sha256": "d3d96e699abb09276c7ca872df1b71328ba0c7fbfc69810292ed86bc4ab6a8ba"
   }
 }

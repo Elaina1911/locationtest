@@ -8,6 +8,9 @@ import java.lang.reflect.Modifier;
 public final class DeviceCompatibilityPolicy {
     private DeviceCompatibilityPolicy() {}
     public static boolean metadata(String version,long code) { return "8.5.4".equals(version)&&code==8050450L; }
+    public static boolean metadataEligible(String version,long code) {
+        return metadata(version,code)||("8.6.9".equals(version)&&code==8060950L);
+    }
     public static boolean idEligible(String version,long code) {
         return metadata(version,code)||("8.6.9".equals(version)&&code>0);
     }
@@ -55,3 +58,4 @@ public final class DeviceCompatibilityPolicy {
             throw new IllegalArgumentException("RESPONSE_FIELD_MISMATCH");
     }
 }
+

@@ -24,12 +24,13 @@ final class ConnectionReport {
         return out.toString();
     }
     static String build(Context context){
-        StringBuilder out=new StringBuilder("定位实验室 0.12.4 连接诊断\n");
+        StringBuilder out=new StringBuilder("定位实验室 0.12.5 连接诊断\n");
         out.append("生成时间(ms)：").append(System.currentTimeMillis()).append("\n");
         out.append("说明：仅报告观测状态；没有回报不能证明未注入。未包含设备ID、坐标或登录凭证。\n");
         SharedPreferences prefs=context.getSharedPreferences(ControlProvider.PREFS,0);
         out.append("设备开关：").append(prefs.getBoolean("deviceEnabled",false)).append("\n");
         out.append("设备设置年龄(ms)：").append(prefs.contains("deviceElapsed")?SystemClock.elapsedRealtime()-prefs.getLong("deviceElapsed",0):-1).append("\n");
+        out.append("组合配置已保存：").append(!prefs.getString("oneClickRevision","").isEmpty()).append("\n");
         out.append("Android ID 测试开关：").append(prefs.getBoolean("androidIdEnabled",false)).append("\n");
         out.append("定位开关：").append(prefs.getBoolean("enabled",false)).append("\n");
         out.append("小程序 ID 测试开关：").append(prefs.getBoolean("miniappIdEnabled",false)).append("\n");
@@ -43,7 +44,7 @@ final class ConnectionReport {
             ArrayList<Bundle> probes=b.getParcelableArrayList("deviceProbes",Bundle.class);
             if(probes!=null)for(Bundle p:probes){out.append("\n启动阶段记录\n");append(out,p,new String[]{"process","phase","error"});out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n");}
             ArrayList<Bundle> all=b.getParcelableArrayList("deviceProcesses",Bundle.class);
-            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v18，可用于区分加载与通信问题。\n");
+            if(all==null||all.isEmpty())out.append("\n没有收到飞书设备周期回报。若 Vector 模块日志包含 LocationLab device v19，可用于区分加载与通信问题。\n");
             if(all!=null)for(Bundle p:all){out.append("\n飞书进程\n");append(out,p,new String[]{"process","phase","installedVersion","idCompatibilityMode","miniappIdLastError","configReason","configError","heartbeatError","versionError","classStatus"});
                 out.append("年龄(ms)：").append(SystemClock.elapsedRealtime()-p.getLong("heartbeat")).append("\n版本：").append(p.getInt("deviceHookVersion")).append("\n接口数：").append(p.getInt("hooks"));
                 out.append("\n实际飞书版本码：").append(p.getLong("installedVersionCode"));
@@ -89,4 +90,5 @@ final class ConnectionReport {
     }
     private static void append(StringBuilder out,Bundle b,String[] keys){for(String key:keys)out.append(key).append(": ").append(b.getString(key,"")).append("\n");}
 }
+
 

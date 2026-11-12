@@ -1,87 +1,52 @@
 {
-  "version": "0.12.4-alpha",
-  "status": "delivery-observation and location lease diagnostics APK built; business failure unresolved",
+  "version": "0.12.5-alpha",
+  "status": "source, DEX and aligned unsigned APK complete; original keystore missing; not an installable delivery",
   "jvm_checks": {
     "groups": 18,
-    "checks": 283,
+    "checks": 287,
     "passed": true,
-    "scope": "pure JVM policies and authored callback fixtures, including completion/failure and revision changes during delivery"
+    "scope": "existing pure JVM checks plus metadata version eligibility boundaries; one-click UI not executed"
   },
-  "java_syntax_parse": "superseded by successful ECJ compile of all current application sources",
-  "uploaded_apk_static_checks": {
-    "package": "com.ss.android.lark",
-    "version_name": "8.5.4",
-    "version_code": 8050450,
-    "legacy_callback_and_response_fields": "verified in classes28.dex",
-    "open_callback_and_response_fields": "verified in classes48.dex"
+  "java_compile": {
+    "platform": 36,
+    "xposed_compile_api": 82,
+    "compiler": "OpenJDK 21.0.13 javac",
+    "source": 8,
+    "target": 8,
+    "application_classes": 72,
+    "classfile_major": 52,
+    "passed": true
   },
-  "android_build": {
-    "completed": true,
-    "compiler": "ECJ 3.40.0",
-    "classfile_major_version": 52,
-    "sdk_platform": 36,
-    "build_tools": "36.0.0",
-    "xposed_api": 82,
-    "warnings": [
-      "Existing deprecated WifiManager.getConnectionInfo API usage"
-    ]
+  "unsigned_apk": {
+    "bytes": 159796,
+    "sha256": "b9bff09d311b1bbadc03ef7e8f3c638096f687ba0ba56a43a578e56a431a4e04",
+    "dex_present": true,
+    "preset_present": true,
+    "signature_verified": false,
+    "installable_delivery": false
   },
-  "apk_produced": true,
-  "device_runtime_tested": false,
-  "target_miniapp_observed": false,
-  "server_result_tested": false,
-  "android_id_runtime_tested": false,
-  "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution",
-  "apk": {
-    "filename": "K70-LocationLab-0.12.4-alpha.apk",
-    "bytes": 164871,
-    "sha256": "a671c8e110c9d919ffd93758a3267b1b3d48e3579acf6bc20eb00620029d0e15",
-    "version_code": 18,
-    "min_sdk": 36,
-    "target_sdk": 36,
-    "signature_verified": true,
-    "signature_scheme": "v3",
-    "signing_certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277",
-    "certificate_matches_uploaded_original_keystore": true,
-    "zipalign_verified": true,
-    "xposed_api_class_definitions_packaged": false
+  "signing": {
+    "original_keystore_available": false,
+    "replacement_key_generated": false
   },
-  "compatibility": {
-    "metadata": "8.5.4 / 8050450 only",
-    "android_id": "8.5.4 and experimental 8.6.9 platform getter",
-    "miniapp_id": "8.5.4 and experimental 8.6.9; exact plugin owner prefixes plus runtime structure checks",
-    "8.6.9_apk_inspected": false,
-    "8.6.9_device_tested": false,
-    "simulation_preset_included": true
+  "profile": {
+    "public_fields": 26,
+    "source": "current attached device-info-collector/1 report",
+    "collector_android_id_included": false,
+    "feishu_android_id_available": false
   },
-  "official_download_checked": {
-    "version_name": "8.5.4",
-    "version_code": 8050450,
-    "sha256": "d3d96e699abb09276c7ca872df1b71328ba0c7fbfc69810292ed86bc4ab6a8ba"
+  "one_click": {
+    "config_commit": "single SharedPreferences.Editor commit",
+    "shared_revision_and_timestamps": true,
+    "duration_ms": 1800000,
+    "android_id_override": false,
+    "ui_runtime_tested": false
   },
-  "user_runtime_report": {
-    "feishu_version": "8.6.9",
+  "feishu_8_6_9": {
     "version_code": 8060950,
-    "module_hook_version": 17,
-    "main_process_id_response_count": 2,
-    "main_process_id_replacement_count": 2,
-    "proxy_errors": 0,
-    "scope": "previous 0.12.3 counters only; current-target equality, successful forwarding and business result not proven"
+    "metadata_mode": "specific class/signature/JSON-field checks; pending device validation",
+    "legacy_rom_mapping_enabled": false,
+    "device_runtime_tested": false
   },
-  "archive_review": {
-    "text_files": 60,
-    "json_records": 465,
-    "json_parse_errors": 0,
-    "delimiter": "_%line%_",
-    "explicit_host_did_found": false,
-    "android_id_found": false,
-    "install_id_found": false,
-    "miniapp_device_id_found": true,
-    "risk_response_codes": {
-      "check_result": 2,
-      "fail_reason": 4
-    },
-    "risk_code_meaning_verified": false
-  },
-  "delivery_observation_runtime_tested": false
+  "previous_validation": "docs/VALIDATION-0.12.4.json"
 }

@@ -26,6 +26,7 @@ public final class MainActivity extends Activity {
     private TextView stateTitle,stateNote,feedback,target,details;
     private EditText latitude,longitude,accuracy;
     private Button startButton;
+    private CheckBox compatibility;
     private boolean programmatic;
     private String selectedId="",selectedName="手动坐标",pendingRevision="",pendingAction="";
     private long pendingAt;
@@ -36,7 +37,7 @@ public final class MainActivity extends Activity {
         selectedId=prefs.getString("activeSnapshotId","");selectedName=prefs.getString("activeLocationName","手动坐标");
         if(state!=null){ selectedId=state.getString("selectedId",selectedId);selectedName=state.getString("selectedName",selectedName);pendingRevision=state.getString("pendingRevision","");pendingAction=state.getString("pendingAction","");pendingAt=state.getLong("pendingAt"); }
         selectedReplay=state==null?prefs.getString("snapshotReplay",""):state.getString("selectedReplay","");
-        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.11.1 · 连接诊断版，全部定位来源");
+        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.12.5 · 一键测试配置");
         ui.nav(page,"定位",()->{},()->startActivity(new Intent(this,DeviceProfileActivity.class)),()->startActivity(new Intent(this,DiagnosticActivity.class)));
         LinearLayout status=ui.card(page);stateTitle=ui.section(status,"正在检查连接");stateNote=ui.text(status,"",14,LabUi.MUTED);
         feedback=ui.notice(status);feedback.setVisibility(View.GONE);
@@ -44,6 +45,15 @@ public final class MainActivity extends Activity {
         LinearLayout location=ui.card(page);ui.section(location,"准备模拟的位置");target=ui.text(location,"",16,LabUi.INK);
         ui.action(location,"选择已保存的快照","载入整份快照，GPS、网络、融合定位同时使用",false,v->startActivityForResult(new Intent(this,LocationSnapshotsActivity.class).putExtra("mode","library"),101));
         ui.action(location,"记录当前位置","采集真实定位及网络信息，保存为新快照",false,v->startActivityForResult(new Intent(this,LocationSnapshotsActivity.class).putExtra("mode","capture"),101));
+        ui.action(location,"一键应用设备、定位和 ID","使用当前所选位置与内置设备档案，统一运行 30 分钟",true,v->{
+            try{String rev=OneClickSettings.apply(this,Double.parseDouble(latitude.getText().toString().trim()),Double.parseDouble(longitude.getText().toString().trim()),Float.parseFloat(accuracy.getText().toString().trim()),selectedReplay,selectedId,selectedName);
+                programmatic=true;compatibility.setChecked(true);programmatic=false;command(rev,"startAll");notice("info","一键设置已保存","定位、型号和小程序 ID 已统一下发；实际生效请查看设备页分项状态。档案未提供飞书 Android ID，已关闭该项。");updateStatus();
+            }catch(Exception e){notice("error","一键设置未完成",e instanceof NumberFormatException?"请先选择位置或填写完整的纬度、经度与精度。":e instanceof IllegalArgumentException?e.getMessage():"配置读取或保存失败，请查看连接诊断。");}
+        });
+        ui.action(location,"一键停止全部模拟","停止定位、设备参数、小程序 ID 和 Android ID 的后续替换",false,v->{
+            if(OneClickSettings.stop(this)){command(prefs.getString("locationRevision",""),"stop");notice("info","停止设置已保存","等待各进程确认停止，应用已有缓存可能继续保留。");updateStatus();}
+            else notice("error","停止设置未确认保存","请检查分项状态后重试。");
+        });
         startButton=ui.action(location,"开始模拟","使用上面的位置，持续 30 分钟",true,v->enable());
         ui.action(location,"停止模拟","停止后续位置替换；目标应用缓存可能稍后更新",false,v->stop());
         LinearLayout manual=ui.card(page);ui.section(manual,"其他选点方式");
@@ -58,8 +68,8 @@ public final class MainActivity extends Activity {
         latitude.addTextChangedListener(watcher);longitude.addTextChangedListener(watcher);accuracy.addTextChangedListener(watcher);
         LinearLayout options=ui.card(page);ui.section(options,"设备与检查");
         ui.action(options,"飞书设备信息","管理原机档案，单独开启型号和名称等基础参数模拟",false,v->startActivity(new Intent(this,DeviceProfileActivity.class)));
-        CheckBox compatibility=new CheckBox(this);compatibility.setText("高德 / 飞书定位兼容");compatibility.setTextColor(LabUi.INK);compatibility.setChecked(prefs.getBoolean("appCompat",true));
-        compatibility.setOnCheckedChangeListener((b,on)->{ if(prefs.edit().putBoolean("appCompat",on).commit())notice("success",on?"应用定位兼容已打开":"应用定位兼容已关闭","此选项不负责启动或停止系统定位模拟。");else notice("error","设置保存失败","请重试。"); });options.addView(compatibility);
+        compatibility=new CheckBox(this);compatibility.setText("高德 / 飞书定位兼容");compatibility.setTextColor(LabUi.INK);compatibility.setChecked(prefs.getBoolean("appCompat",true));
+        compatibility.setOnCheckedChangeListener((b,on)->{ if(programmatic)return;if(prefs.edit().putBoolean("appCompat",on).commit())notice("success",on?"应用定位兼容已打开":"应用定位兼容已关闭","此选项不负责启动或停止系统定位模拟。");else notice("error","设置保存失败","请重试。"); });options.addView(compatibility);
         ui.action(options,"检查定位是否被替换","打开诊断页，分别检查实时定位和缓存",false,v->startActivity(new Intent(this,DiagnosticActivity.class)));
         details=ui.text(options,"",12,LabUi.MUTED);details.setVisibility(View.GONE);details.setTextIsSelectable(true);
         ui.button(options,"显示 / 隐藏技术详情",false,v->details.setVisibility(details.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));
@@ -117,7 +127,7 @@ public final class MainActivity extends Activity {
         boolean ready=connected&&b.getInt("backendVersion")>=12&&("OBSERVE".equals(b.getString("state"))||"ARMED".equals(b.getString("state")));
         if(!pendingRevision.isEmpty()){
             boolean acknowledged=connected&&pendingRevision.equals(b.getString("appliedRevision"));
-            if(acknowledged&&"start".equals(pendingAction)&&("RUNNING".equals(state)||"PROCESSED".equals(state))){pendingRevision="";notice("success","模块已确认开启模拟","正在使用“"+activeName+"”。可打开目标应用检查实际位置。");}
+            if(acknowledged&&("start".equals(pendingAction)||"startAll".equals(pendingAction))&&("RUNNING".equals(state)||"PROCESSED".equals(state))){boolean all="startAll".equals(pendingAction);pendingRevision="";notice("success",all?"定位已确认开启":"模块已确认开启定位模拟",all?"设备参数和小程序 ID 请到设备页分别查看确认与处理状态。":"正在使用“"+activeName+"”。可打开目标应用检查实际位置。");}
             else if(acknowledged&&"stop".equals(pendingAction)&&"STOPPED".equals(state)){pendingRevision="";notice("success","模块已确认停止模拟","后续定位不再替换；目标应用收到真实定位后才会更新缓存。");}
             else if(!waiting){pendingRevision="";notice("warning","尚未收到模块确认","设置已经保存，但不能确认执行结果。请检查连接后重试。");}
         }
@@ -138,3 +148,4 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick);}
     @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
 }
+

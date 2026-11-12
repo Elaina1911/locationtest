@@ -31,6 +31,10 @@ public final class DeviceCompatibilityPolicyTest {
         check(DeviceCompatibilityPolicy.metadata("8.5.4",8050450));
         check(!DeviceCompatibilityPolicy.metadata("8.6.9",8060950));
         check(!DeviceCompatibilityPolicy.metadata("8.5.4",1));
+        check(DeviceCompatibilityPolicy.metadataEligible("8.6.9",8060950));
+        check(DeviceCompatibilityPolicy.metadataEligible("8.5.4",8050450));
+        check(!DeviceCompatibilityPolicy.metadataEligible("8.6.9",8060951));
+        check(!DeviceCompatibilityPolicy.metadataEligible("8.6.8",8060850));
         check(DeviceCompatibilityPolicy.idEligible("8.6.9",8060950));
         check(!DeviceCompatibilityPolicy.idEligible("8.6.9",0));
         check(!DeviceCompatibilityPolicy.idEligible("8.7.0",8070050));
@@ -59,3 +63,4 @@ public final class DeviceCompatibilityPolicyTest {
         System.out.println("DeviceCompatibilityPolicyTest: "+n+" checks passed (authored structures; no 8.6.9 APK or device execution)");
     }
 }
+

@@ -72,7 +72,7 @@ final class DeviceProfileHook {
 
     void install(XC_LoadPackage.LoadPackageParam lp) {
         if (!PKG.equals(lp.packageName)) return;
-        XposedBridge.log("LocationLab device v18: PACKAGE_LOADED process="+lp.processName);
+        XposedBridge.log("LocationLab device v19: PACKAGE_LOADED process="+lp.processName);
         try {
             XposedHelpers.findAndHookMethod(ClassLoader.class, "loadClass", String.class, boolean.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
@@ -99,9 +99,9 @@ final class DeviceProfileHook {
         try{
             if(!PKG.equals(context.getPackageName()))return;
             phase=stage;pollingContext=context;
-            try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();supportedVersion=DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode);idEligible=DeviceCompatibilityPolicy.idEligible(installedVersion,installedVersionCode);idMode=DeviceCompatibilityPolicy.idMode(installedVersion,installedVersionCode);versionError="";}
+            try{android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(PKG,0);installedVersion=info.versionName;installedVersionCode=info.getLongVersionCode();supportedVersion=DeviceCompatibilityPolicy.metadataEligible(installedVersion,installedVersionCode);idEligible=DeviceCompatibilityPolicy.idEligible(installedVersion,installedVersionCode);idMode=DeviceCompatibilityPolicy.idMode(installedVersion,installedVersionCode);versionError="";}
             catch(Throwable e){supportedVersion=false;idEligible=false;idMode="UNSUPPORTED";versionError=e.getClass().getSimpleName();}
-            XposedBridge.log("LocationLab device v18: "+stage+" process="+Application.getProcessName());
+            XposedBridge.log("LocationLab device v19: "+stage+" process="+Application.getProcessName());
             Bundle probe=new Bundle();probe.putString("phase",stage);probe.putString("process",Application.getProcessName());probe.putString("error",versionError);
             try{context.getContentResolver().call(ControlProvider.URI,"deviceProbe",PKG,probe);}catch(Throwable e){logError("probe:"+e.getClass().getSimpleName());}
             start(context);
@@ -116,6 +116,7 @@ final class DeviceProfileHook {
         }catch(Throwable e){logError("initialize:"+e.getClass().getSimpleName());}
     }
     private void attachSafe(Class<?> type){
+        if(ROM.equals(type.getName())&&!DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode)){classErrors.put(type.getName(),"LEGACY_ROM_DISABLED");return;}
         int before=hooks+idHooks;
         try{
             if(miniappCandidate(type.getName())&&!DeviceCompatibilityPolicy.successCallback(type))return;
@@ -128,7 +129,7 @@ final class DeviceProfileHook {
         String message=error.getMessage();
         return error instanceof IllegalArgumentException && message!=null && message.matches("[A-Z_]{1,60}")?message:error.getClass().getSimpleName();
     }
-    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v18: "+message);}}
+    private void logError(String message){if(!message.equals(lastLogged)){lastLogged=message;XposedBridge.log("LocationLab device v19: "+message);}}
     private boolean active(Bundle c) {
         long now = SystemClock.elapsedRealtime();
         return supportedVersion && !fault && c != null && now >= readAt && now - readAt < 6000 && DeviceProfilePolicy.lease(
@@ -195,7 +196,7 @@ final class DeviceProfileHook {
             XposedBridge.hookMethod(method,new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
                     Bundle c=config;
-                    if (!active(c)||p.hasThrowable()||!(p.getResult() instanceof String)) return;
+                    if (!DeviceCompatibilityPolicy.metadata(installedVersion,installedVersionCode)||!active(c)||p.hasThrowable()||!(p.getResult() instanceof String)) return;
                     String value=DeviceRegistrationPolicy.romValue(p.method.getName(),c.getString("device_model"),c.getString("device_brand"),c.getString("os_version"));
                     if (value!=null) { p.setResult(value); nameReads.incrementAndGet(); lastRewriteRevision=c.getString("deviceRevision",""); }
                 }
@@ -282,7 +283,7 @@ final class DeviceProfileHook {
                     stats.putBoolean("active", active(config)); stats.putBoolean("fault", fault);
                     stats.putString("installedVersion",installedVersion);stats.putLong("installedVersionCode",installedVersionCode);
                     stats.putBoolean("supportedVersion", supportedVersion); stats.putInt("hooks", hooks); stats.putLong("replaced", replaced.get());
-                    stats.putInt("deviceHookVersion",18); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
+                    stats.putInt("deviceHookVersion",19); stats.putLong("registrationWrites",registrationWrites.get()); stats.putLong("nameReads",nameReads.get());
                     stats.putString("appliedRevision",config==null?"":config.getString("deviceRevision",""));
                     stats.putString("lastRewriteRevision",lastRewriteRevision);
                     stats.putBoolean("idEligible",idEligible);stats.putString("idCompatibilityMode",idMode);
@@ -319,4 +320,5 @@ final class DeviceProfileHook {
         });
     }
 }
+
 

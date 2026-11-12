@@ -194,7 +194,7 @@ public final class ControlProvider extends ContentProvider {
                     long age = Math.max(0, (SystemClock.elapsedRealtime() - d.getLong("heartbeat")) / 1000);
                     if (devices.length() > 0) devices.append('\n');
                     devices.append(entry.getKey()).append("\n");
-                    devices.append(age >= 8 ? "连接已过期，当前状态未知" : d.getBoolean("fault") ? "接口故障，已停止" : !d.getBoolean("supportedVersion") ? "版本未适配，仅支持飞书 8.5.4" : d.getBoolean("active") ? "基础参数覆盖已启用" : "基础参数覆盖关闭");
+                    devices.append(age >= 8 ? "连接已过期，当前状态未知" : d.getBoolean("fault") ? "接口故障，已停止" : !d.getBoolean("supportedVersion") ? "基础参数版本不在本版测试范围" : d.getBoolean("active") ? "基础参数覆盖已启用" : "基础参数覆盖关闭");
                     devices.append(" · 接口 ").append(d.getInt("hooks")).append(" · 改写 ").append(d.getLong("replaced"));
                     devices.append("\n设备适配版本 ").append(d.getInt("deviceHookVersion"));
                     devices.append(" · 注册字段写入 ").append(d.getLong("registrationWrites"));
@@ -284,4 +284,5 @@ public final class ControlProvider extends ContentProvider {
     @Override public int delete(Uri u, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
 }
+
 

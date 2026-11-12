@@ -41,6 +41,7 @@ if [ ! -f "$key_file" ]; then
 fi
 "$build_tools/apksigner" sign --ks "$key_file" --ks-key-alias "$key_alias" \
     --ks-pass env:LAB_KS_PASS --key-pass env:LAB_KS_PASS \
-    --out dist/K70-LocationLab-0.11.1-alpha.apk build/aligned.apk
-"$build_tools/apksigner" verify --verbose dist/K70-LocationLab-0.11.1-alpha.apk
-echo 'Built dist/K70-LocationLab-0.11.1-alpha.apk'
+    --out dist/K70-LocationLab-0.12.0-alpha.apk build/aligned.apk
+"$build_tools/apksigner" verify --verbose dist/K70-LocationLab-0.12.0-alpha.apk
+echo 'Built dist/K70-LocationLab-0.12.0-alpha.apk'
+

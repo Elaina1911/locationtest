@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class DeviceProfileActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private TextView runtime, stateTitle, stateNote, feedback, connectionSummary;
+    private TextView runtime, stateTitle, stateNote, feedback, connectionSummary, miniappStatus;
     private String pendingReport;
     private String lastMessage="", pendingRevision="", pendingAction="";
     private long pendingAt;
@@ -66,8 +66,17 @@ public final class DeviceProfileActivity extends Activity {
         runtime = ui.text(simulation, "正在检查接口状态…", 12, LabUi.MUTED); runtime.setTextIsSelectable(true);runtime.setVisibility(android.view.View.GONE);
         ui.action(simulation,"打开飞书应用设置","需要重启旧进程时，在系统页面按“强行停止”，再重新打开飞书",false,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:com.ss.android.lark")));}catch(RuntimeException e){toast("无法打开应用设置，请手动进入系统设置。");}});
         ui.button(simulation,"显示 / 隐藏技术详情",false,v->runtime.setVisibility(runtime.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
-        LinearLayout identity = ui.card(page); ui.section(identity, "设备 ID 状态（本版不模拟）");
-        for (String key : new String[]{"feishu_internal_did", "feishu_internal_iid", "feishu_android_id", "oaid", "feishu_miniapp_device_id"}) {
+        LinearLayout identity = ui.card(page); ui.section(identity, "小程序 deviceID 返回值测试");
+        ui.text(identity,"在飞书 8.5.4 已核对的小程序成功回调中返回你填写的 64 位十六进制 ID。单独控制，持续 30 分钟。",14,LabUi.MUTED);
+        miniappStatus=ui.text(identity,"正在读取小程序 ID 状态…",14,LabUi.INK);
+        ui.action(identity,"输入目标 ID 并开始","粘贴完整 ID；不需要开启型号或定位模拟",true,v->startMiniappId());
+        ui.action(identity,"停止小程序 ID 模拟","停止后续返回值替换；已打开的小程序可能缓存了旧值",false,v->{
+            if(prefs.edit().putBoolean("miniappIdEnabled",false).putString("miniappIdRevision",java.util.UUID.randomUUID().toString()).commit()) {
+                toast("停止设置已保存，正在等待飞书同步。");updateStatus();
+            } else toast("停止配置保存失败");
+        });
+        ui.text(identity,"下方 DID、IID、Android ID 和 OAID 仍只作档案记录；本功能不改变宿主登录标识。",13,LabUi.MUTED);
+        for (String key : new String[]{"feishu_internal_did", "feishu_internal_iid", "feishu_android_id", "oaid"}) {
             String state = profile == null ? "not_collected" : profile.status(key);
             ui.text(identity, label(key) + " · " + ("manual_unverified".equals(state) ? "手动提供，未验证" : "collected".equals(state) ? "报告有值，未用于模拟" : "未获取"), 14, LabUi.MUTED);
         }
@@ -86,6 +95,60 @@ public final class DeviceProfileActivity extends Activity {
                         else toast("移除失败");
                     }).setNegativeButton("取消", null).show());
         }
+    }
+    private void startMiniappId() {
+        android.widget.EditText input=new android.widget.EditText(this);
+        input.setSingleLine(true);input.setHint("64 位十六进制 deviceID");
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setText(prefs.getString("miniappDeviceId",""));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("设置小程序返回的 ID")
+                .setView(input).setPositiveButton("开始 30 分钟",null).setNegativeButton("取消",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String target=input.getText().toString().trim();
+            if(!MiniappDeviceIdProxy.valid(target)){input.setError("请输入完整的 64 位十六进制字符串");return;}
+            Bundle b;
+            try { b=getContentResolver().call(ControlProvider.URI,"status",null,null); }
+            catch(RuntimeException error) { toast("无法读取模块状态，请检查连接后重试。");return; }
+            long age=b==null?-1:SystemClock.elapsedRealtime()-b.getLong("heartbeat",-100000);
+            if(b==null||b.getInt("backendVersion")<12||age<0||age>=8000
+                    ||!("OBSERVE".equals(b.getString("state"))||"ARMED".equals(b.getString("state")))) {
+                toast("系统模块尚未就绪，请检查框架作用域并重启。");return;
+            }
+            if(prefs.edit().putString("miniappDeviceId",target).putBoolean("miniappIdEnabled",true)
+                    .putLong("miniappIdWall",System.currentTimeMillis()).putLong("miniappIdElapsed",SystemClock.elapsedRealtime())
+                    .putString("miniappIdRevision",java.util.UUID.randomUUID().toString()).commit()) {
+                dialog.dismiss();toast("ID 测试设置已保存，请重新打开测试小程序触发 getDeviceID。");updateStatus();
+            } else toast("ID 测试配置保存失败");
+        }));
+        dialog.show();
+    }
+    private void updateMiniappStatus(Bundle b) {
+        if(miniappStatus==null)return;
+        boolean requested=prefs.getBoolean("miniappIdEnabled",false),active=false,processed=false,pending=false,old=false,unsupported=false,fault=false;
+        String revision=prefs.getString("miniappIdRevision","");
+        int seen=0,hooks=0;long count=0;
+        java.util.ArrayList<Bundle> all=b==null?null:b.getParcelableArrayList("deviceProcesses",Bundle.class);
+        if(all!=null)for(Bundle p:all){
+            long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(age<0||age>=8000)continue;
+            seen++;hooks+=p.getInt("miniappIdHooks");count+=p.getLong("miniappIdReplaced");
+            old|=p.getInt("deviceHookVersion")<14;unsupported|=!p.getBoolean("supportedVersion");fault|=p.getBoolean("fault");
+            boolean same=revision.equals(p.getString("miniappIdRevision",""));
+            if(!same||p.getBoolean("miniappIdActive"))pending=true;
+            if(same&&p.getBoolean("miniappIdActive")&&p.getInt("miniappIdHooks")>0) {
+                active=true;
+                if(!revision.isEmpty()&&revision.equals(p.getString("miniappIdLastRevision","")))processed=true;
+            }
+        }
+        String text;
+        if(!requested)text=seen>0&&pending?"正在等待飞书确认停止":"小程序 ID 模拟未开启";
+        else if(fault)text="飞书端报告接口故障，请查看连接诊断";
+        else if(old)text="请强行停止飞书后重新打开，加载新版模块";
+        else if(unsupported)text="仅适配飞书 8.5.4（8050450）";
+        else if(active)text=processed?"已返回指定 ID":"已确认开启，等待 getDeviceID 成功回调";
+        else if(seen==0)text="尚未收到飞书进程回报，请检查作用域并重新打开飞书";
+        else if(hooks==0)text="未找到 ID 回调接口，请确认飞书 8.5.4 和新版模块已加载";
+        else text="当前未确认启用；请检查连接、租期及支持版本";
+        miniappStatus.setText(text+"\n接口 "+hooks+" · 累计返回值替换 "+count+" 次");
     }
     private void enable() {
         try {
@@ -114,6 +177,7 @@ public final class DeviceProfileActivity extends Activity {
     private void updateStatus() {
         try {
             Bundle b=getContentResolver().call(ControlProvider.URI,"status",null,null);
+            updateMiniappStatus(b);
             if(b==null){stateTitle.setText("无法读取模块状态");stateNote.setText("请检查模块连接后重试。");timeoutPending();return;}
             ui.message(connectionSummary,"info","连接摘要",ConnectionReport.summary(b));
             long age=SystemClock.elapsedRealtime()-b.getLong("heartbeat",-100000);
@@ -125,7 +189,7 @@ public final class DeviceProfileActivity extends Activity {
             boolean active=false,processed=false,fault=false,old=false,unsupported=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
             if(processes!=null)for(Bundle p:processes){long a=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(a<0||a>=8000)continue;seen++;totalHooks+=p.getInt("hooks");
                 for(String key:new String[]{"configError","heartbeatError","versionError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
-                if(p.getInt("deviceHookVersion")<13){old=true;allOff=false;continue;}
+                if(p.getInt("deviceHookVersion")<14){old=true;allOff=false;continue;}
                 if(!p.getBoolean("supportedVersion"))unsupported=true;
                 if(p.getBoolean("fault"))fault=true;
                 boolean same=revision.equals(p.getString("appliedRevision",""));
@@ -150,7 +214,7 @@ public final class DeviceProfileActivity extends Activity {
                 else if("stop".equals(pendingAction)&&seen>0&&allOff){pendingRevision="";lastMessage="已确认停止后续设备参数改写。";ui.message(feedback,"success","已确认停止",lastMessage);}
                 else if(SystemClock.elapsedRealtime()-pendingAt>10000){pendingRevision="";toast("尚未收到飞书进程确认。设置已保存，请检查连接后重试。");}
             }
-        }catch(RuntimeException e){stateTitle.setText("当前无法确认运行状态");stateNote.setText("请检查连接，不能仅凭开关判断已经生效。");}
+        }catch(RuntimeException e){if(miniappStatus!=null)miniappStatus.setText("无法读取 ID 模拟状态，请检查连接后重试。");stateTitle.setText("当前无法确认运行状态");stateNote.setText("请检查连接，不能仅凭开关判断已经生效。");}
     }
     private void exportReport(){
         pendingReport=ConnectionReport.build(this);
@@ -192,3 +256,4 @@ public final class DeviceProfileActivity extends Activity {
     @Override protected void onResume() { super.onResume(); draw(); handler.removeCallbacks(tick); handler.post(tick); }
     @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
 }
+

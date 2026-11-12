@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.pengdeng.locationlab" android:versionCode="13" android:versionName="0.11.1-alpha">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.pengdeng.locationlab" android:versionCode="14" android:versionName="0.12.0-alpha">
     <queries><package android:name="com.autonavi.minimap"/><package android:name="com.ss.android.lark"/></queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -24,3 +24,4 @@
         <provider android:name=".ControlProvider" android:authorities="dev.pengdeng.locationlab.control" android:exported="true" android:grantUriPermissions="false" android:directBootAware="false" />
     </application>
 </manifest>
+

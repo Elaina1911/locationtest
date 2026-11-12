@@ -64,6 +64,11 @@ public final class ControlProvider extends ContentProvider {
                     clean.putLong("registrationWrites",extras.getLong("registrationWrites")); clean.putLong("nameReads",extras.getLong("nameReads"));
                     clean.putString("appliedRevision",extras.getString("appliedRevision",""));
                     clean.putString("lastRewriteRevision",extras.getString("lastRewriteRevision",""));
+                    clean.putInt("miniappIdHooks",extras.getInt("miniappIdHooks"));
+                    clean.putLong("miniappIdReplaced",extras.getLong("miniappIdReplaced"));
+                    clean.putBoolean("miniappIdActive",extras.getBoolean("miniappIdActive"));
+                    clean.putString("miniappIdRevision",limited(extras.getString("miniappIdRevision",""),80));
+                    clean.putString("miniappIdLastRevision",limited(extras.getString("miniappIdLastRevision",""),80));
                     for(String key:new String[]{"phase","configReason","configError","heartbeatError","classStatus","versionError"})clean.putString(key,limited(extras.getString(key,""),400));
                     if (deviceStats.size() >= 12 && !deviceStats.containsKey(name)) deviceStats.remove(deviceStats.keySet().iterator().next());
                     deviceStats.put(name, clean);
@@ -165,6 +170,8 @@ public final class ControlProvider extends ContentProvider {
                     devices.append("\n设备适配版本 ").append(d.getInt("deviceHookVersion"));
                     devices.append(" · 注册字段写入 ").append(d.getLong("registrationWrites"));
                     devices.append(" · 型号/名称读取 ").append(d.getLong("nameReads"));
+                    devices.append("\n小程序 ID 接口 ").append(d.getInt("miniappIdHooks")).append(" · 返回值替换 ").append(d.getLong("miniappIdReplaced"));
+                    devices.append(d.getBoolean("miniappIdActive")?" · 已开启":" · 已关闭");
                     devices.append(" · 心跳 ").append(age).append(" 秒前");
                     for(String key:new String[]{"phase","configReason","configError","heartbeatError","classStatus","versionError"})if(!d.getString(key,"").isEmpty())devices.append("\n").append(key).append(": ").append(d.getString(key));
                 }
@@ -177,6 +184,24 @@ public final class ControlProvider extends ContentProvider {
     }
     private static String limited(String text,int max){return text==null?"":text.length()>max?text.substring(0,max):text;}
     private Bundle deviceConfiguration(){
+        Bundle result=metadataConfiguration();
+        result.putString("miniappIdRevision",prefs.getString("miniappIdRevision",""));
+        Bundle system=status;
+        long now=SystemClock.elapsedRealtime(),age=now-system.getLong("heartbeat",-100000);
+        String target=prefs.getString("miniappDeviceId","");
+        long wall=prefs.getLong("miniappIdWall",0),elapsed=prefs.getLong("miniappIdElapsed",0);
+        long hookWall=system.getLong("hookStartWall"),hookElapsed=system.getLong("hookStart");
+        if(prefs.getBoolean("miniappIdEnabled",false) && MiniappDeviceIdProxy.valid(target)
+                && system.getInt("backendVersion")>=12 && age>=0 && age<8000
+                && ("OBSERVE".equals(system.getString("state")) || "ARMED".equals(system.getString("state")))
+                && DeviceProfilePolicy.lease(true,wall,elapsed,hookWall,hookElapsed,System.currentTimeMillis(),now)) {
+            result.putBoolean("miniappIdEnabled",true);result.putString("miniappDeviceId",target);
+            result.putLong("miniappIdWall",wall);result.putLong("miniappIdElapsed",elapsed);
+            result.putLong("miniappIdHookWall",hookWall);result.putLong("miniappIdHookElapsed",hookElapsed);
+        }
+        return result;
+    }
+    private Bundle metadataConfiguration(){
         Bundle system=status,off=new Bundle();off.putString("deviceRevision",prefs.getString("deviceRevision",""));
         if(!prefs.getBoolean("deviceEnabled",false)){off.putString("deviceReason","SWITCH_OFF");return off;}
         long age=SystemClock.elapsedRealtime()-system.getLong("heartbeat",-100000);
@@ -213,3 +238,4 @@ public final class ControlProvider extends ContentProvider {
     @Override public int delete(Uri u, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
 }
+

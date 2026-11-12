@@ -1,26 +1,26 @@
 {
-  "version": "0.11.1-alpha",
-  "status": "diagnostic_draft_not_device_verified",
-  "checkpoint_date": "2026-11-12",
-  "current_jvm_checks_passed": 155,
-  "current_jvm_suites": 13,
-  "current_command": "JAVAC=<local Java compiler> bash test.sh",
-  "apk_build": "Previously compiled and signed; not rebuilt or published in this checkpoint",
-  "historical_validation": "docs/VALIDATION-0.11.0.json",
-  "not_implemented": [
-    "device_id replacement",
-    "identity credential cloning",
-    "cell or Wi-Fi identity replay",
-    "server binding override"
-  ],
-  "not_tested": [
-    "physical Android UI",
-    "process initialization and IPC lifecycle",
-    "target application adoption",
-    "server acceptance"
-  ],
-  "historical_checks_not_rerun": [
-    "JSON parser 38 checks",
-    "map regression"
-  ]
+  "version": "0.12.0-alpha",
+  "status": "source draft; Android build and device validation pending",
+  "jvm_checks": {
+    "groups": 14,
+    "checks": 183,
+    "passed": true,
+    "scope": "pure JVM policy/adapter fixtures and callback proxy; no ART/Xposed execution"
+  },
+  "java_syntax_parse": "passed; not Android type checking",
+  "uploaded_apk_static_checks": {
+    "package": "com.ss.android.lark",
+    "version_name": "8.5.4",
+    "version_code": 8050450,
+    "legacy_callback_and_response_fields": "verified in classes28.dex",
+    "open_callback_and_response_fields": "verified in classes48.dex"
+  },
+  "android_build": {
+    "completed": false,
+    "reason": "Android SDK 36, Build Tools 36.0.0 and Xposed API 82 compilation dependencies unavailable"
+  },
+  "apk_produced": false,
+  "device_runtime_tested": false,
+  "target_miniapp_observed": false,
+  "server_result_tested": false
 }

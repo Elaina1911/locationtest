@@ -1,3 +1,17 @@
+# 0.12.1-alpha 构建交付记录
+
+已补齐官方 SDK 36、Build Tools 36.0.0、ECJ 3.40.0 和 Xposed API 82，完成当前 APK 编译、DEX 转换、对齐、原密钥签名及验签。214 项 JVM 检查通过，65 个应用 class 均为 Java 8（major 52）；Xposed API 类定义未打包。
+
+使用用户本次附加的原 local-debug.keystore，别名 locationlab；新包证书与该密钥证书一致。没有生成新密钥，没有把密钥或 APK 提交 Git。build.sh 找不到签名文件时现在直接失败，禁止自动生成替代密钥。用户说明此前已将该密钥与最近交付的 0.11.0 APK 核对；本次未重新取得旧 APK 作独立比对。main 的 0.11.1 为此前诊断源码草稿，不混同旧交付包版本。
+
+APK：K70-LocationLab-0.12.1-alpha.apk；versionCode 15；最低/目标 API 36；156679 字节。SHA-256：0408909c65af856a6967fa86d17b64c57f758f9ed9e7917e86d6fcf6e1f8c64e。证书及完整检查记录见 VALIDATION.json。
+
+编译仅有既有 WifiManager.getConnectionInfo 弃用警告；没有编译错误。构建与签名通过不代表 Vector 注入、Android ID 读取、小程序实际返回或服务端结果已通过设备验收。
+
+---
+
+以下保留构建前的源码阶段记录。
+
 # 当前进度：0.12.1-alpha 源码草稿
 
 新增独立 Android ID 测试：限定飞书 8.5.4（8050450）的进程内系统接口返回值，接受 16 位十六进制目标；不改系统数据库，不清理 DID 缓存。保留原异常、空值和未知格式。单独开始/停止，30 分钟租期，六秒配置新鲜度、重启与后端失联停用规则继续适用。

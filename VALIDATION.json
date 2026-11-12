@@ -1,6 +1,6 @@
 {
   "version": "0.12.1-alpha",
-  "status": "source draft; Android build and device validation pending",
+  "status": "APK built and signed; device validation pending",
   "jvm_checks": {
     "groups": 15,
     "checks": 214,
@@ -16,13 +16,34 @@
     "open_callback_and_response_fields": "verified in classes48.dex"
   },
   "android_build": {
-    "completed": false,
-    "reason": "Android SDK 36, Build Tools 36.0.0 and Xposed API 82 compilation dependencies unavailable"
+    "completed": true,
+    "compiler": "ECJ 3.40.0",
+    "classfile_major_version": 52,
+    "sdk_platform": 36,
+    "build_tools": "36.0.0",
+    "xposed_api": 82,
+    "warnings": [
+      "Existing deprecated WifiManager.getConnectionInfo API usage"
+    ]
   },
-  "apk_produced": false,
+  "apk_produced": true,
   "device_runtime_tested": false,
   "target_miniapp_observed": false,
   "server_result_tested": false,
   "android_id_runtime_tested": false,
-  "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution"
+  "android_id_export_review": "values separated from exportable deviceProcesses; ConnectionReport exports counters/flags only; no Android runtime export execution",
+  "apk": {
+    "filename": "K70-LocationLab-0.12.1-alpha.apk",
+    "bytes": 156679,
+    "sha256": "0408909c65af856a6967fa86d17b64c57f758f9ed9e7917e86d6fcf6e1f8c64e",
+    "version_code": 15,
+    "min_sdk": 36,
+    "target_sdk": 36,
+    "signature_verified": true,
+    "signature_scheme": "v3",
+    "signing_certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277",
+    "certificate_matches_uploaded_original_keystore": true,
+    "zipalign_verified": true,
+    "xposed_api_class_definitions_packaged": false
+  }
 }

@@ -35,9 +35,8 @@ key_file="${SIGNING_KEYSTORE:-$project_root/local-debug.keystore}"
 key_alias="${SIGNING_ALIAS:-locationlab}"
 export LAB_KS_PASS="${LAB_KS_PASS:-android}"
 if [ ! -f "$key_file" ]; then
-    keytool -genkeypair -keystore "$key_file" -alias "$key_alias" \
-        -storepass:env LAB_KS_PASS -keypass:env LAB_KS_PASS -keyalg RSA -keysize 3072 \
-        -validity 3650 -dname 'CN=LocationLab Local Development' >/dev/null 2>&1
+    echo 'Original signing keystore missing; refusing to generate a replacement key. Set SIGNING_KEYSTORE.' >&2
+    exit 1
 fi
 "$build_tools/apksigner" sign --ks "$key_file" --ks-key-alias "$key_alias" \
     --ks-pass env:LAB_KS_PASS --key-pass env:LAB_KS_PASS \

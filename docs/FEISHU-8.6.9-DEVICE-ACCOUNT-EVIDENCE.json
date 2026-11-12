@@ -1,0 +1,462 @@
+{
+  "sample": {
+    "source": "https://www.feishu.cn/api/package_info?platform=2",
+    "resolved_url": "https://lf9-apk.ugapk.cn/package/apk/lark/6667_8060950/lark_feishu_website_organic_and_v6667_8060950_9496_1794491104.apk?v=1794491105",
+    "bytes": 389454890,
+    "sha256": "7298c30b3461403345b92599068d8bf5179c9f91914d558badcd853bc49c7fc7",
+    "elapsed_seconds": 87.9,
+    "package_name": "com.ss.android.lark",
+    "version_name": "8.6.9",
+    "version_code": 8060950,
+    "dex_files": 63,
+    "certificate_sha256": "d3f0e06b185518663e2afea2fcd528f5b0b8ca6c3b47e57b22893715043572ec",
+    "signature_verified": true,
+    "official_metadata_advertised_version": "Android@V8.5.4",
+    "version_authority": "downloaded APK AndroidManifest.xml"
+  },
+  "analysis_scope": {
+    "dex_string_tables_scanned": 63,
+    "selected_method_bodies_inspected": true,
+    "native_binary_keyword_search_only": true,
+    "runtime_instrumentation": false,
+    "authenticated_business_requests_sent": false,
+    "module_changes": false
+  },
+  "attendance_policy_source": {
+    "url": "https://github.com/larksuite/lark-openapi-mcp/blob/main/src/mcp-tool/tools/zh/gen-tools/zod/attendance_v1.ts",
+    "retrieved_date": "2026-11-12",
+    "sha256": "f49fe349a4b67e7e888a3fca225831df8c37c56b20e232b457ef03b1f3880342",
+    "fields": [
+      "anti_cheat_punch_config",
+      "intercept_suspected_cheat_punch",
+      "check_buddy_punch",
+      "check_change_device_punch",
+      "allow_change_device_num",
+      "suspected_cheat_handle_method"
+    ]
+  },
+  "notification_same_device": {
+    "dex": "classes45.dex",
+    "class": "com.ss.android.lark.notification.task.InitLarkReportSameDeviceJudgeTask",
+    "entry": "g(Context)",
+    "report": "E(Context)",
+    "item_builder": "c(AppId,String,String,long)",
+    "fingerprint": "B() -> e()",
+    "request_type": "PutSameDeviceJudgeInfoRequest",
+    "rpc_command": "PUT_SAME_DEVICE_JUDGE_INFO",
+    "sender": "SdkSender.sendPassThroughRequest",
+    "fields": [
+      "app_id",
+      "uid",
+      "did",
+      "device_fingerprint",
+      "peer_app_id",
+      "report_time_ms"
+    ],
+    "fingerprint_inputs": [
+      "Build.MANUFACTURER",
+      "Build.BRAND",
+      "Build.MODEL",
+      "Build.DEVICE",
+      "Build.PRODUCT",
+      "Build.BOARD",
+      "Build.HARDWARE",
+      "Build.BOOTLOADER",
+      "Build.FINGERPRINT",
+      "Build.VERSION.SDK_INT",
+      "Build.getRadioVersion()"
+    ],
+    "fingerprint_encoding": "SHA-256 of UTF-8 labelled pipe-separated build values, then Android Base64 flags 11",
+    "module": "notification",
+    "peer_app_package": "com.larus.nova",
+    "attendance_usage_proven": false,
+    "offsets_bytes": {
+      "g_calls_report": "0x40",
+      "report_get_uid": "0xdc",
+      "report_get_did": "0xe4",
+      "report_send": "0x12c",
+      "fingerprint_sha256": "0x2a2",
+      "fingerprint_base64": "0x2c8"
+    }
+  },
+  "native_speed_clockin": {
+    "manager_dex": "classes35.dex",
+    "manager": "com.ss.android.lark.appstrategy.clockin.SpeedClockInManager",
+    "chain": [
+      "t(...)",
+      "SpeedClockInManager$requestSpeedClockIn$1.invokeSuspend",
+      "f(...) -> w(...)",
+      "SpeedClockInModel.d(...)",
+      "SpeedClockInModel.a(List) when needRiskInfo",
+      "SendHttpRequest / SEND_HTTP",
+      "BaseResp<SpeedClockInData> response parse"
+    ],
+    "path": "/attendance/v2/clock_in/top_speed_clock_in",
+    "domain_config_key": "ems_oa",
+    "top_level_device_id": "AppStrategyModuleProvider$AppStrategyModuleDependency.getDeviceId()",
+    "dependency_dex": "classes42.dex",
+    "device_id_chain": [
+      "IPassportApi.getDeviceId()",
+      "com.ss.android.lark.utils.x.a(String)"
+    ],
+    "hash_dex": "classes51.dex",
+    "ascii_did_hash": "hex_lower(SHA256(littleapp + DID + DID))",
+    "risk_object_fields": [
+      "isCracked",
+      "isEmulator",
+      "isDebug",
+      "cheatAppList",
+      "deviceId",
+      "deviceOs",
+      "deviceModel",
+      "isNewVersion"
+    ],
+    "multi_account_comparison_in_traced_methods": false,
+    "server_buddy_rule_key_or_window_known": false
+  },
+  "miniapp_security": {
+    "dex": "classes48.dex",
+    "class": "com.ss.android.lark.openplatform.openapi.api.plugin.security.GetSecurityInfoPlugin",
+    "entry": "handleSecureInfoCollect(...)",
+    "collector": "buildResponse(...)",
+    "result_fields": [
+      "existBlackAppList",
+      "isCracked",
+      "isDebug",
+      "isEmulator",
+      "timestamp"
+    ],
+    "account_list_or_account_comparison_in_this_collector": false
+  },
+  "unresolved": [
+    "Whether attendance risk backend consumes notification same-device reports",
+    "Exact buddy-punch device key, tenant scope, account scope and decision window",
+    "Whether specific manual miniapp call uses these native bridges on this device",
+    "Meaning of historical fail_reason=4"
+  ],
+  "uploaded_sample": {
+    "uploaded_name": "base(3).apk",
+    "uploaded_apk_sha256": "8984aa577decd9010a4edce9ca5e656dc8c230aaccae7078296e0ddf679eca89",
+    "version_name": "8.6.9",
+    "version_code": 8060950,
+    "signature_verified": true,
+    "certificate_matches_official": true,
+    "dex_checks": {
+      "classes.dex": {
+        "uploaded_sha256": "d080384e9bcffef198a616bcdbd9f42a15686556d4c9e6e2de64dfa0824e45ed",
+        "official_sha256": "d080384e9bcffef198a616bcdbd9f42a15686556d4c9e6e2de64dfa0824e45ed",
+        "matches": true
+      },
+      "classes10.dex": {
+        "uploaded_sha256": "1d04eecdffb02a1b396c1751ff2b9be8be291307c995e6c90603a727e19bad56",
+        "official_sha256": "1d04eecdffb02a1b396c1751ff2b9be8be291307c995e6c90603a727e19bad56",
+        "matches": true
+      },
+      "classes11.dex": {
+        "uploaded_sha256": "6e6fa2f24c0624a22365e0eeadc7b0e7f7739045fe8947cb3c1876d80d3084cb",
+        "official_sha256": "6e6fa2f24c0624a22365e0eeadc7b0e7f7739045fe8947cb3c1876d80d3084cb",
+        "matches": true
+      },
+      "classes12.dex": {
+        "uploaded_sha256": "aa5aeeb025992d09092f97e0b87cc75a29e7d6f98a37fe4f80a070bf0a4facab",
+        "official_sha256": "aa5aeeb025992d09092f97e0b87cc75a29e7d6f98a37fe4f80a070bf0a4facab",
+        "matches": true
+      },
+      "classes13.dex": {
+        "uploaded_sha256": "7b240b9b9ccbab546a0091dc5303f47721db25a500f3698a41c16153fe28afdf",
+        "official_sha256": "7b240b9b9ccbab546a0091dc5303f47721db25a500f3698a41c16153fe28afdf",
+        "matches": true
+      },
+      "classes14.dex": {
+        "uploaded_sha256": "5a823eebf674bb8146b49fbb3df18fe07915dc3caa1a283243aff40e0c3886d9",
+        "official_sha256": "5a823eebf674bb8146b49fbb3df18fe07915dc3caa1a283243aff40e0c3886d9",
+        "matches": true
+      },
+      "classes15.dex": {
+        "uploaded_sha256": "82b14baf8748fe497fe083a52fd159b9b9d16b50e8e82f307efbd0e9f7ab2c23",
+        "official_sha256": "82b14baf8748fe497fe083a52fd159b9b9d16b50e8e82f307efbd0e9f7ab2c23",
+        "matches": true
+      },
+      "classes16.dex": {
+        "uploaded_sha256": "c3e557e524e3a5d10714b2eeef09b27d8b71e10ec7b9736d7251c0abf8633043",
+        "official_sha256": "c3e557e524e3a5d10714b2eeef09b27d8b71e10ec7b9736d7251c0abf8633043",
+        "matches": true
+      },
+      "classes17.dex": {
+        "uploaded_sha256": "cf216a75abf38920c78fc768c3815e0c5d61a8d09890999456b39e273d58061a",
+        "official_sha256": "cf216a75abf38920c78fc768c3815e0c5d61a8d09890999456b39e273d58061a",
+        "matches": true
+      },
+      "classes18.dex": {
+        "uploaded_sha256": "7f809177c73fbf68ff51082290cfdc21478c11cb8fa2fe7a290d4e738a100348",
+        "official_sha256": "7f809177c73fbf68ff51082290cfdc21478c11cb8fa2fe7a290d4e738a100348",
+        "matches": true
+      },
+      "classes19.dex": {
+        "uploaded_sha256": "dbd4519fa99593f32994f1499739797117807380607dd29b8fc2e30762eb1492",
+        "official_sha256": "dbd4519fa99593f32994f1499739797117807380607dd29b8fc2e30762eb1492",
+        "matches": true
+      },
+      "classes2.dex": {
+        "uploaded_sha256": "638c9707291c5191ae325d0dfdfa9826cb0204928b9abfbc98d549005bb36c9a",
+        "official_sha256": "638c9707291c5191ae325d0dfdfa9826cb0204928b9abfbc98d549005bb36c9a",
+        "matches": true
+      },
+      "classes20.dex": {
+        "uploaded_sha256": "eb5827f26040b071112bf86a37a4ad250f20effd0608296a0a80d8ff763bca07",
+        "official_sha256": "eb5827f26040b071112bf86a37a4ad250f20effd0608296a0a80d8ff763bca07",
+        "matches": true
+      },
+      "classes21.dex": {
+        "uploaded_sha256": "dddd9183943f8b99924378519ac2e9a5f75d5bddd679eda5b38ccd838df7e307",
+        "official_sha256": "dddd9183943f8b99924378519ac2e9a5f75d5bddd679eda5b38ccd838df7e307",
+        "matches": true
+      },
+      "classes22.dex": {
+        "uploaded_sha256": "ce7e55fc1274081d468755b757f16f399fbf699e11cf48b4c932fc0b72341550",
+        "official_sha256": "ce7e55fc1274081d468755b757f16f399fbf699e11cf48b4c932fc0b72341550",
+        "matches": true
+      },
+      "classes23.dex": {
+        "uploaded_sha256": "79ce5b01848e335a44f2247b500c1e18a4640d7e1f49546a4843442b202cf3a7",
+        "official_sha256": "79ce5b01848e335a44f2247b500c1e18a4640d7e1f49546a4843442b202cf3a7",
+        "matches": true
+      },
+      "classes24.dex": {
+        "uploaded_sha256": "c29471a06d9f0e4304117ad9f3eab1c310cdd0344d84042ae162bacccd53a2b9",
+        "official_sha256": "c29471a06d9f0e4304117ad9f3eab1c310cdd0344d84042ae162bacccd53a2b9",
+        "matches": true
+      },
+      "classes25.dex": {
+        "uploaded_sha256": "9c6f9ddde9ceb97776f7c08d8e9f11218426e3b1f1e81a0ca0ca8892a87afc38",
+        "official_sha256": "9c6f9ddde9ceb97776f7c08d8e9f11218426e3b1f1e81a0ca0ca8892a87afc38",
+        "matches": true
+      },
+      "classes26.dex": {
+        "uploaded_sha256": "a5f42c5831988b6997d448c74fc3d26b7e03eb0f5d931d3470f62248bbf76a82",
+        "official_sha256": "a5f42c5831988b6997d448c74fc3d26b7e03eb0f5d931d3470f62248bbf76a82",
+        "matches": true
+      },
+      "classes27.dex": {
+        "uploaded_sha256": "98043c4f7bf1cdec06d9370dc9c9876ca3964fae918c76fea0f78bf78fa06103",
+        "official_sha256": "98043c4f7bf1cdec06d9370dc9c9876ca3964fae918c76fea0f78bf78fa06103",
+        "matches": true
+      },
+      "classes28.dex": {
+        "uploaded_sha256": "c636ab9eba2c79a08a29891fd18a6302a7ddbb5add39850842c58b55b395959c",
+        "official_sha256": "c636ab9eba2c79a08a29891fd18a6302a7ddbb5add39850842c58b55b395959c",
+        "matches": true
+      },
+      "classes29.dex": {
+        "uploaded_sha256": "c14539d5d17fca7c8b57d6c0c3d494085ad5bfcc893c7f291a171d085601c9c7",
+        "official_sha256": "c14539d5d17fca7c8b57d6c0c3d494085ad5bfcc893c7f291a171d085601c9c7",
+        "matches": true
+      },
+      "classes3.dex": {
+        "uploaded_sha256": "048b13eb3b7372074d814322876e4893a833620bd0bf220dea3e2eee4636cb51",
+        "official_sha256": "048b13eb3b7372074d814322876e4893a833620bd0bf220dea3e2eee4636cb51",
+        "matches": true
+      },
+      "classes30.dex": {
+        "uploaded_sha256": "b2ad5e8bed4bdc7d596085639d029a3ead456faf310449bac16d2672b685290d",
+        "official_sha256": "b2ad5e8bed4bdc7d596085639d029a3ead456faf310449bac16d2672b685290d",
+        "matches": true
+      },
+      "classes31.dex": {
+        "uploaded_sha256": "3570ed84358b5b9c653b00e256b0146d54241bfe8b79cff488c9186fb5013c7d",
+        "official_sha256": "3570ed84358b5b9c653b00e256b0146d54241bfe8b79cff488c9186fb5013c7d",
+        "matches": true
+      },
+      "classes32.dex": {
+        "uploaded_sha256": "68a2dd0d1560de80468c6eddb7d6c425c950407a7080b754af21e3c62d6ab0e4",
+        "official_sha256": "68a2dd0d1560de80468c6eddb7d6c425c950407a7080b754af21e3c62d6ab0e4",
+        "matches": true
+      },
+      "classes33.dex": {
+        "uploaded_sha256": "87ab3b1d8c57e7cbcde09c5305e83be294e9415231ac30ad249d72ca0d794d08",
+        "official_sha256": "87ab3b1d8c57e7cbcde09c5305e83be294e9415231ac30ad249d72ca0d794d08",
+        "matches": true
+      },
+      "classes34.dex": {
+        "uploaded_sha256": "fe6d5ee3a3a5d4d8bae2ac0a6ff49b59342b01b26e81306737e40c0aed6231c5",
+        "official_sha256": "fe6d5ee3a3a5d4d8bae2ac0a6ff49b59342b01b26e81306737e40c0aed6231c5",
+        "matches": true
+      },
+      "classes35.dex": {
+        "uploaded_sha256": "e80e963481fceb2a034c71de26393e4c2dc3e28af92bd1dd400374ebd0d3a92a",
+        "official_sha256": "e80e963481fceb2a034c71de26393e4c2dc3e28af92bd1dd400374ebd0d3a92a",
+        "matches": true
+      },
+      "classes36.dex": {
+        "uploaded_sha256": "2e1af4ca97c5eedb012ec9a7304ba945c70662157cb0b52c320208ff4450086e",
+        "official_sha256": "2e1af4ca97c5eedb012ec9a7304ba945c70662157cb0b52c320208ff4450086e",
+        "matches": true
+      },
+      "classes37.dex": {
+        "uploaded_sha256": "f8b84b819b81ada6ebb3df808b57794d03d6af6d2dd7bd5ed700a1e164a0b986",
+        "official_sha256": "f8b84b819b81ada6ebb3df808b57794d03d6af6d2dd7bd5ed700a1e164a0b986",
+        "matches": true
+      },
+      "classes38.dex": {
+        "uploaded_sha256": "f26b5b030933b78bdf2246b4f601fb428ee0969e153fe2c0a91598b2519e2c19",
+        "official_sha256": "f26b5b030933b78bdf2246b4f601fb428ee0969e153fe2c0a91598b2519e2c19",
+        "matches": true
+      },
+      "classes39.dex": {
+        "uploaded_sha256": "2e39c245f36af0c6118a837997e3a8e72ed93a6c60f472869dc93d7c8412622c",
+        "official_sha256": "2e39c245f36af0c6118a837997e3a8e72ed93a6c60f472869dc93d7c8412622c",
+        "matches": true
+      },
+      "classes4.dex": {
+        "uploaded_sha256": "6ae80674b37c6f8c12fd93acaf9afecbf4a638a51920ad61a08c44a8a4c616fb",
+        "official_sha256": "6ae80674b37c6f8c12fd93acaf9afecbf4a638a51920ad61a08c44a8a4c616fb",
+        "matches": true
+      },
+      "classes40.dex": {
+        "uploaded_sha256": "124acdf324651dc7dfee9498a653f3d17adfb235f02c35d34e8683930462c893",
+        "official_sha256": "124acdf324651dc7dfee9498a653f3d17adfb235f02c35d34e8683930462c893",
+        "matches": true
+      },
+      "classes41.dex": {
+        "uploaded_sha256": "9d4af6e4410c0ebcd19346a0d4c29ca2a914996ab88a2b6990a1c318ee8df289",
+        "official_sha256": "9d4af6e4410c0ebcd19346a0d4c29ca2a914996ab88a2b6990a1c318ee8df289",
+        "matches": true
+      },
+      "classes42.dex": {
+        "uploaded_sha256": "bb7491aad109a7b16e8c5ec4eaa035f700d9d430068cc2d980ee1974bebe8f53",
+        "official_sha256": "bb7491aad109a7b16e8c5ec4eaa035f700d9d430068cc2d980ee1974bebe8f53",
+        "matches": true
+      },
+      "classes43.dex": {
+        "uploaded_sha256": "7a16df63575fe74e8bf3ba6d54c93c6f36fe6f23235244c0296392c89174b64f",
+        "official_sha256": "7a16df63575fe74e8bf3ba6d54c93c6f36fe6f23235244c0296392c89174b64f",
+        "matches": true
+      },
+      "classes44.dex": {
+        "uploaded_sha256": "a90bf2c23dceb9b87cce80f69a58fcb82d2a866211f75d52e3cb08b9ff360508",
+        "official_sha256": "a90bf2c23dceb9b87cce80f69a58fcb82d2a866211f75d52e3cb08b9ff360508",
+        "matches": true
+      },
+      "classes45.dex": {
+        "uploaded_sha256": "e263409d9b72ed88c715a6a04e5f2f376a810655d2de18d988d993c269f5837c",
+        "official_sha256": "e263409d9b72ed88c715a6a04e5f2f376a810655d2de18d988d993c269f5837c",
+        "matches": true
+      },
+      "classes46.dex": {
+        "uploaded_sha256": "ac81cc5a770095529b14f004b9a1788d8881441c53493d5f1bde26700fdc6bdf",
+        "official_sha256": "ac81cc5a770095529b14f004b9a1788d8881441c53493d5f1bde26700fdc6bdf",
+        "matches": true
+      },
+      "classes47.dex": {
+        "uploaded_sha256": "05c5af222f5e0247b0aef70ba9ab6e49448c7f4d951effd562932ed1e330c109",
+        "official_sha256": "05c5af222f5e0247b0aef70ba9ab6e49448c7f4d951effd562932ed1e330c109",
+        "matches": true
+      },
+      "classes48.dex": {
+        "uploaded_sha256": "9e6345776c6772dedce567ebec07bbd0a9aed8f7cfe98033c9036b63c4e41fdb",
+        "official_sha256": "9e6345776c6772dedce567ebec07bbd0a9aed8f7cfe98033c9036b63c4e41fdb",
+        "matches": true
+      },
+      "classes49.dex": {
+        "uploaded_sha256": "6acc20ef0bbe07001bdbacb031f7b3d377e854ed4a64e25c3a0fbaacbd3ca1f0",
+        "official_sha256": "6acc20ef0bbe07001bdbacb031f7b3d377e854ed4a64e25c3a0fbaacbd3ca1f0",
+        "matches": true
+      },
+      "classes5.dex": {
+        "uploaded_sha256": "6ea0b38aa4ed18f3546c50fd595047ec56a0b9cd871be1bbbdbe1dafd2d06501",
+        "official_sha256": "6ea0b38aa4ed18f3546c50fd595047ec56a0b9cd871be1bbbdbe1dafd2d06501",
+        "matches": true
+      },
+      "classes50.dex": {
+        "uploaded_sha256": "b31e0c486efd12dda707feb65d1e3d24518d6aa1c7d224de4fd0655dbc3f182e",
+        "official_sha256": "b31e0c486efd12dda707feb65d1e3d24518d6aa1c7d224de4fd0655dbc3f182e",
+        "matches": true
+      },
+      "classes51.dex": {
+        "uploaded_sha256": "8d73966a5c924569eddf1a0ebcf0f4ee880ae02970250da6f000e2cea117e571",
+        "official_sha256": "8d73966a5c924569eddf1a0ebcf0f4ee880ae02970250da6f000e2cea117e571",
+        "matches": true
+      },
+      "classes52.dex": {
+        "uploaded_sha256": "05f0fcbe2125c00aad05d2fbddba622b8e73af892d8c4ad90bf8b4a0816aeba8",
+        "official_sha256": "05f0fcbe2125c00aad05d2fbddba622b8e73af892d8c4ad90bf8b4a0816aeba8",
+        "matches": true
+      },
+      "classes53.dex": {
+        "uploaded_sha256": "df664823995e2813abbf44a411b86cc548a5d6bf3a53feeb34a3cf7872df9b07",
+        "official_sha256": "df664823995e2813abbf44a411b86cc548a5d6bf3a53feeb34a3cf7872df9b07",
+        "matches": true
+      },
+      "classes54.dex": {
+        "uploaded_sha256": "476369f664bb50ffd46454b82e2f036cf1e2e3bc097464f95a31032b586effd4",
+        "official_sha256": "476369f664bb50ffd46454b82e2f036cf1e2e3bc097464f95a31032b586effd4",
+        "matches": true
+      },
+      "classes55.dex": {
+        "uploaded_sha256": "79aa378f097d19447cab45eec1e0ee0fb1e1f86aee9720b14dcbc45ef164bf64",
+        "official_sha256": "79aa378f097d19447cab45eec1e0ee0fb1e1f86aee9720b14dcbc45ef164bf64",
+        "matches": true
+      },
+      "classes56.dex": {
+        "uploaded_sha256": "6edf035d1f516ad2977430aa22887a8f02f30fc9604bcd775730f90fc2b73509",
+        "official_sha256": "6edf035d1f516ad2977430aa22887a8f02f30fc9604bcd775730f90fc2b73509",
+        "matches": true
+      },
+      "classes57.dex": {
+        "uploaded_sha256": "3a91a314fd1f85efb98d72cc5af041aa0ebf7ae71e8e5cb4bb5526b7fa16a5c4",
+        "official_sha256": "3a91a314fd1f85efb98d72cc5af041aa0ebf7ae71e8e5cb4bb5526b7fa16a5c4",
+        "matches": true
+      },
+      "classes58.dex": {
+        "uploaded_sha256": "bdae4bfb0cd5a2e066350acd52f6eb51db37ed4e428e39b1bbfe7ee0f27ea220",
+        "official_sha256": "bdae4bfb0cd5a2e066350acd52f6eb51db37ed4e428e39b1bbfe7ee0f27ea220",
+        "matches": true
+      },
+      "classes59.dex": {
+        "uploaded_sha256": "d130e53f5b6cf097979b41d9888d50d70d764a9c4e80a47fa21fc3787161a7da",
+        "official_sha256": "d130e53f5b6cf097979b41d9888d50d70d764a9c4e80a47fa21fc3787161a7da",
+        "matches": true
+      },
+      "classes6.dex": {
+        "uploaded_sha256": "5f8bac96f809c2cdf8178ac148e6b294c15bd573932b43e90c21c996cd03a1ee",
+        "official_sha256": "5f8bac96f809c2cdf8178ac148e6b294c15bd573932b43e90c21c996cd03a1ee",
+        "matches": true
+      },
+      "classes60.dex": {
+        "uploaded_sha256": "c3ef90a670b2ded73b3620937897993c4396e18cceb2f1578cb347096b34ffca",
+        "official_sha256": "c3ef90a670b2ded73b3620937897993c4396e18cceb2f1578cb347096b34ffca",
+        "matches": true
+      },
+      "classes61.dex": {
+        "uploaded_sha256": "7f78318c61ba27676117cc877e73ce7906ac0ead5a4cd64548c25d1edfdbe567",
+        "official_sha256": "7f78318c61ba27676117cc877e73ce7906ac0ead5a4cd64548c25d1edfdbe567",
+        "matches": true
+      },
+      "classes62.dex": {
+        "uploaded_sha256": "244599d3c8416423112d1fcb9e7ecf0a40a25a5a989ee410cccff6f07848ecb8",
+        "official_sha256": "244599d3c8416423112d1fcb9e7ecf0a40a25a5a989ee410cccff6f07848ecb8",
+        "matches": true
+      },
+      "classes63.dex": {
+        "uploaded_sha256": "8040716c4939c1d35e3391a993d1d471c32b2f97d6f07b40154bb1dd887761c3",
+        "official_sha256": "8040716c4939c1d35e3391a993d1d471c32b2f97d6f07b40154bb1dd887761c3",
+        "matches": true
+      },
+      "classes7.dex": {
+        "uploaded_sha256": "c72821a53c4f02354333833f9a68cdbdb81825e1b598216fb40dd4e7dcac6d96",
+        "official_sha256": "c72821a53c4f02354333833f9a68cdbdb81825e1b598216fb40dd4e7dcac6d96",
+        "matches": true
+      },
+      "classes8.dex": {
+        "uploaded_sha256": "a63881bac2db79de960073d47e9210b96caeba3096f0362d85c5952f4981a226",
+        "official_sha256": "a63881bac2db79de960073d47e9210b96caeba3096f0362d85c5952f4981a226",
+        "matches": true
+      },
+      "classes9.dex": {
+        "uploaded_sha256": "40e0c4f23472c488480fa19365226fc25fcc30bed59ec95069659360529c6ee6",
+        "official_sha256": "40e0c4f23472c488480fa19365226fc25fcc30bed59ec95069659360529c6ee6",
+        "matches": true
+      }
+    }
+  }
+}

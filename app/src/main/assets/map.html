@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https://tile.openstreetmap.org https://tile.openstreetmap.de data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>地图选点</title><link rel="stylesheet" href="leaflet/leaflet.css"><link rel="stylesheet" href="map.css">
+</head><body>
+<header><button id="back" class="plain">返回</button><div><strong>地图选点</strong><small>WGS84 · 点按地图或拖动蓝色标记</small></div></header>
+<div class="sources"><label for="source">免费底图</label><select id="source"><option value="0">OSM 德国节点</option><option value="1">OSM 标准节点</option></select><button id="retry" class="plain">重试</button></div>
+<main id="map" aria-label="位置选择地图"></main>
+<button id="center" class="floating">选择屏幕中心</button>
+<footer><div id="network" role="status">正在加载地图…</div><strong id="coordinates"></strong>
+<p>确认只会填入坐标，返回后需手动开启 / 更新位置。</p>
+<button id="confirm">使用这个位置</button></footer>
+<script src="leaflet/leaflet.js"></script><script src="map.js"></script>
+</body></html>

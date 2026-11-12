@@ -1,0 +1,16 @@
+build/
+dist/
+local-debug.keystore
+local.properties
+.gradle/
+
+# Credentials and local captures
+*.keystore
+*.jks
+*.apk
+*.idsig
+*.log
+.env
+.env.*
+captures/
+private-data/

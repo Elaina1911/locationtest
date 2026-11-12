@@ -1,0 +1,194 @@
+package dev.pengdeng.locationlab;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+public final class DeviceProfileActivity extends Activity {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private TextView runtime, stateTitle, stateNote, feedback, connectionSummary;
+    private String pendingReport;
+    private String lastMessage="", pendingRevision="", pendingAction="";
+    private long pendingAt;
+
+    private SharedPreferences prefs;
+    private LabUi ui;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            updateStatus();
+            handler.postDelayed(this, 2000);
+        }
+    };
+    @Override public void onCreate(Bundle state) { super.onCreate(state); DeviceProfile.seed(this); prefs = getSharedPreferences(ControlProvider.PREFS, 0); if(state!=null){lastMessage=state.getString("lastMessage","");pendingRevision=state.getString("pendingRevision","");pendingAction=state.getString("pendingAction","");pendingAt=state.getLong("pendingAt");pendingReport=state.getString("pendingReport");} draw(); }
+    private void draw() {
+        ui = new LabUi(this); LinearLayout page = ui.page();
+        ui.header(page, "飞书设备信息", "管理档案与设备基础参数模拟");
+        ui.nav(page, "设备", () -> finish(), () -> {}, () -> startActivity(new Intent(this, DiagnosticActivity.class)));
+        LinearLayout running=ui.card(page);stateTitle=ui.section(running,"正在检查运行状态");stateNote=ui.text(running,"",14,LabUi.MUTED);
+        connectionSummary=ui.notice(running);ui.message(connectionSummary,"info","连接诊断","正在读取；没有回报时也会显示明确说明。");
+        ui.action(running,"导出连接诊断","把当前连接、启动阶段和错误保存为文本文件",false,v->exportReport());
+        ui.button(running,"复制诊断内容",false,v->{getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("连接诊断",ConnectionReport.build(this)));toast("连接诊断已复制，不包含设备ID、坐标或登录凭证。");});
+        feedback=ui.notice(running);ui.message(feedback,"info",lastMessage.isEmpty()?"这个页面能做什么":"操作结果",lastMessage.isEmpty()?"为飞书提供档案中的型号、名称等基础参数。它与定位模拟分开控制，不复制设备 ID 或登录身份。":lastMessage);
+        DeviceProfile profile = null;
+        try { profile = new DeviceProfile(prefs.getString(DeviceProfile.PREF, "")); } catch (Exception ignored) {}
+        LinearLayout summary = ui.card(page);
+        ui.section(summary, profile == null ? "尚无原机档案" : profile.value("device_model"));
+        ui.text(summary, profile == null ? "导入设备采集 JSON，或在本机采集一份报告。" : "Android " + profile.value("os_version") + " · " + profile.available() + " 项已有数据\n当前手机：" + android.os.Build.MODEL, 14, LabUi.MUTED);
+        ui.action(summary, "导入原机设备档案", "选择设备采集报告；导入后不会自动开启模拟", false, v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(intent, 10); } catch (RuntimeException e) { toast("无法打开文件选择器"); }
+        });
+        ui.action(summary, "采集这台手机的信息", "查看当前手机参数，或导出给另一台手机使用", false, v -> startActivity(new Intent(this, DeviceCaptureActivity.class)));
+        LinearLayout simulation = ui.card(page); ui.section(simulation, "准备模拟的设备");
+        ui.text(simulation, "仅适配飞书 8.5.4 已核对的设备 JSON、注册字段及型号/名称读取路径。可覆盖基础参数，不是完整设备身份复制，也不改变登录授权判断。", 14, LabUi.MUTED);
+        if (profile != null) { ui.text(simulation, "手机型号  " + profile.value("device_model") + "\n系统版本  Android " + profile.value("os_version"),16,LabUi.INK); }
+        if (profile != null) {
+            Bundle display = profile.metadata();
+            String displayName = DeviceRegistrationPolicy.romValue("e", display.getString("device_model"), display.getString("device_brand"), display.getString("os_version"));
+            ui.text(simulation,"设备名称目标  " + (displayName == null ? "品牌/型号不完整，不覆盖名称" : displayName),14,LabUi.INK);
+        }
+        ui.action(simulation, "开始设备信息模拟", "使用上面的设备档案，持续 30 分钟；不启动定位模拟", true, v -> enable());
+        ui.action(simulation, "停止设备信息模拟", "停止后续设备参数改写，不停止定位模拟", false, v -> {
+            String revision=java.util.UUID.randomUUID().toString();
+            if (prefs.edit().putBoolean("deviceEnabled", false).putString("deviceRevision",revision).commit()) { pendingRevision=revision; pendingAction="stop";pendingAt=SystemClock.elapsedRealtime();toast("停止设置已保存，正在等待飞书进程确认。");updateStatus(); }
+            else toast("停止配置保存失败");
+        });
+        runtime = ui.text(simulation, "正在检查接口状态…", 12, LabUi.MUTED); runtime.setTextIsSelectable(true);runtime.setVisibility(android.view.View.GONE);
+        ui.action(simulation,"打开飞书应用设置","需要重启旧进程时，在系统页面按“强行停止”，再重新打开飞书",false,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:com.ss.android.lark")));}catch(RuntimeException e){toast("无法打开应用设置，请手动进入系统设置。");}});
+        ui.button(simulation,"显示 / 隐藏技术详情",false,v->runtime.setVisibility(runtime.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
+        LinearLayout identity = ui.card(page); ui.section(identity, "设备 ID 状态（本版不模拟）");
+        for (String key : new String[]{"feishu_internal_did", "feishu_internal_iid", "feishu_android_id", "oaid", "feishu_miniapp_device_id"}) {
+            String state = profile == null ? "not_collected" : profile.status(key);
+            ui.text(identity, label(key) + " · " + ("manual_unverified".equals(state) ? "手动提供，未验证" : "collected".equals(state) ? "报告有值，未用于模拟" : "未获取"), 14, LabUi.MUTED);
+        }
+        ui.text(identity, "采集工具的 Android ID 不会被当作飞书 Android ID。上述身份标识、登录凭证、系统 Build、Wi-Fi 和基站信息均不被本版设备接口功能改写。", 13, LabUi.MUTED);
+        if (profile != null) {
+            final DeviceProfile current = profile;
+            ui.button(identity, "查看已保存档案", false, v -> {
+                android.widget.TextView text = new android.widget.TextView(this); text.setText(current.report.toString()); text.setTextIsSelectable(true); text.setTextSize(12); text.setPadding(ui.dp(16),ui.dp(16),ui.dp(16),ui.dp(16));
+                android.widget.ScrollView scroll = new android.widget.ScrollView(this); scroll.addView(text);
+                new AlertDialog.Builder(this).setTitle("设备档案（本地）").setView(scroll).setPositiveButton("关闭", null).show();
+            });
+            ui.button(identity, "移除档案并停止模拟", false, v -> new AlertDialog.Builder(this).setTitle("移除原机档案？")
+                    .setMessage("会停止基础参数模拟，不影响定位配置。")
+                    .setPositiveButton("移除", (d,w) -> {
+                        if (prefs.edit().remove(DeviceProfile.PREF).putBoolean("deviceEnabled",false).putString("deviceRevision",java.util.UUID.randomUUID().toString()).putBoolean("deviceProfileSeeded",true).commit()) draw();
+                        else toast("移除失败");
+                    }).setNegativeButton("取消", null).show());
+        }
+    }
+    private void enable() {
+        try {
+            DeviceProfile p = new DeviceProfile(prefs.getString(DeviceProfile.PREF, ""));
+            if (!p.metadata().containsKey("device_model")) { toast("档案没有可用于模拟的原机型号"); return; }
+            Bundle b = getContentResolver().call(ControlProvider.URI, "status", null, null);
+            long age = b == null ? -1 : SystemClock.elapsedRealtime() - b.getLong("heartbeat", -100000);
+            if (b == null || b.getInt("backendVersion") < 12 || age < 0 || age >= 8000
+                    || !("OBSERVE".equals(b.getString("state")) || "ARMED".equals(b.getString("state")))) { toast("新版模块尚未连接，请重启并检查作用域"); return; }
+            String revision=java.util.UUID.randomUUID().toString();
+            if (prefs.edit().putLong("deviceWall",System.currentTimeMillis()).putLong("deviceElapsed",SystemClock.elapsedRealtime()).putBoolean("deviceEnabled",true).putString("deviceRevision",revision).commit()) { pendingRevision=revision;pendingAction="start";pendingAt=SystemClock.elapsedRealtime();toast("开启设置已保存。请打开飞书，等待进程确认。");updateStatus(); }
+            else toast("配置保存失败");
+        } catch (Exception e) { toast("需要先导入有效的设备档案"); }
+    }
+    private static String label(String key) {
+        switch (key) {
+            case "device_model": return "型号"; case "os_version": return "系统版本"; case "language": return "语言";
+            case "timezone_raw_offset_hours": return "时区偏移"; case "density_dpi": return "显示 DPI";
+            case "display_density": return "密度分组"; case "resolution": return "资源显示尺寸";
+            case "feishu_internal_did": return "飞书 DID"; case "feishu_internal_iid": return "飞书 IID";
+            case "feishu_android_id": return "飞书 Android ID"; case "oaid": return "OAID";
+            case "feishu_miniapp_device_id": return "小程序 deviceID"; default: return key;
+        }
+    }
+    private void toast(String text) { lastMessage=text;if(feedback!=null)ui.message(feedback,text.contains("失败")?"error":"info","操作结果",text); }
+    private void updateStatus() {
+        try {
+            Bundle b=getContentResolver().call(ControlProvider.URI,"status",null,null);
+            if(b==null){stateTitle.setText("无法读取模块状态");stateNote.setText("请检查模块连接后重试。");timeoutPending();return;}
+            ui.message(connectionSummary,"info","连接摘要",ConnectionReport.summary(b));
+            long age=SystemClock.elapsedRealtime()-b.getLong("heartbeat",-100000);
+            if(age<0||age>=8000||b.getInt("backendVersion")<12){stateTitle.setText("设备模块尚未就绪");stateNote.setText("升级后请重启手机，并在 Vector 勾选飞书作用域。");timeoutPending();return;}
+            String revision=prefs.getString("deviceRevision","");
+            boolean requested=prefs.getBoolean("deviceEnabled",false);
+            boolean lease=DeviceProfilePolicy.lease(requested,prefs.getLong("deviceWall",0),prefs.getLong("deviceElapsed",0),b.getLong("hookStartWall"),b.getLong("hookStart"),System.currentTimeMillis(),SystemClock.elapsedRealtime());
+            java.util.ArrayList<Bundle> processes=b.getParcelableArrayList("deviceProcesses",Bundle.class);
+            boolean active=false,processed=false,fault=false,old=false,unsupported=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
+            if(processes!=null)for(Bundle p:processes){long a=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(a<0||a>=8000)continue;seen++;totalHooks+=p.getInt("hooks");
+                for(String key:new String[]{"configError","heartbeatError","versionError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
+                if(p.getInt("deviceHookVersion")<13){old=true;allOff=false;continue;}
+                if(!p.getBoolean("supportedVersion"))unsupported=true;
+                if(p.getBoolean("fault"))fault=true;
+                boolean same=revision.equals(p.getString("appliedRevision",""));
+                if(!same||p.getBoolean("active"))allOff=false;
+                if(same&&p.getBoolean("active")&&p.getInt("hooks")>0){active=true;confirmed++;}
+                if(same&&!revision.isEmpty()&&revision.equals(p.getString("lastRewriteRevision","")))processed=true;
+            }
+            String heading,note;
+            if(!requested){heading=seen>0&&!allOff?"正在停止设备信息模拟":"设备信息模拟未开启";note=seen>0&&allOff?"飞书进程已确认关闭。已保存的设备缓存可能仍需刷新。":"定位模拟与这个开关互不影响。";}
+            else if(!lease){heading="本次设备模拟已到期";note="重新按“开始设备信息模拟”可再使用 30 分钟。";}
+            else if(fault){heading="设备接口异常";note="部分进程已停止改写，请查看技术详情。";}
+            else if(old){heading="等待飞书加载新版模块";note="到飞书应用设置按“强行停止”，然后重新打开飞书。";}
+            else if(unsupported){heading="当前飞书版本未适配";note="设备信息模拟只适配已核对的 8.5.4。";}
+            else if(!lastError.isEmpty()){heading="飞书连接或配置读取出错";note="错误类型："+lastError+"。请导出上方连接诊断。";}
+            else if(seen>0&&totalHooks==0){heading="飞书已回报，但尚未找到设备接口";note="不需要再次打卡。请导出连接诊断，核对接口和加载阶段。";}
+            else if(active){heading=processed?"已处理设备信息请求":"设备信息模拟已开启";note=confirmed+" 个飞书进程已确认本次设置。"+(processed?"这不代表设备 ID 或考勤身份已复制。":"等待飞书读取型号、名称等信息。");}
+            else{heading=seen==0?"尚未收到飞书进程回报":"已收到回报，设置尚未启用";note="请导出上方连接诊断。此状态不能单独证明作用域未启用。";}
+            stateTitle.setText(heading);stateNote.setText(note);runtime.setText(DeviceConnectionPolicy.details(b.getString("deviceStats","")));
+            if(!pendingRevision.isEmpty()&&!pendingRevision.equals(revision)) pendingRevision="";
+            if(!pendingRevision.isEmpty()){
+                if("start".equals(pendingAction)&&active){pendingRevision="";lastMessage="飞书进程已确认本次设备信息设置。";ui.message(feedback,"success","已确认开启",lastMessage);}
+                else if("stop".equals(pendingAction)&&seen>0&&allOff){pendingRevision="";lastMessage="已确认停止后续设备参数改写。";ui.message(feedback,"success","已确认停止",lastMessage);}
+                else if(SystemClock.elapsedRealtime()-pendingAt>10000){pendingRevision="";toast("尚未收到飞书进程确认。设置已保存，请检查连接后重试。");}
+            }
+        }catch(RuntimeException e){stateTitle.setText("当前无法确认运行状态");stateNote.setText("请检查连接，不能仅凭开关判断已经生效。");}
+    }
+    private void exportReport(){
+        pendingReport=ConnectionReport.build(this);
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"locationlab-connection-"+System.currentTimeMillis()+".txt");
+        try{startActivityForResult(intent,703);}catch(RuntimeException error){pendingReport=null;toast("无法打开文件选择器，请使用顶部的复制诊断内容。");}
+    }
+    private void timeoutPending(){if(!pendingRevision.isEmpty()&&SystemClock.elapsedRealtime()-pendingAt>10000){pendingRevision="";toast("未收到执行确认。设置已保存，但模块当前没有连接，请检查后重试。");}}
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if(request==703){
+            if(result!=RESULT_OK||data==null||data.getData()==null){pendingReport=null;toast("已取消导出，没有改变模拟设置。");return;}
+            String report=pendingReport;pendingReport=null;
+            if(report==null){toast("诊断已过期，请重新导出。");return;}
+            try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){
+                if(out==null)throw new java.io.IOException();out.write(report.getBytes(StandardCharsets.UTF_8));toast("连接诊断已保存，请把这个文本文件发来。");
+            }catch(Exception error){toast("保存失败："+error.getClass().getSimpleName()+"。可以使用顶部的复制诊断内容。");}return;
+        }
+        if (request != 10 || result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri uri = data.getData(); toast("正在读取设备报告…");
+        new Thread(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                if (in == null) throw new IllegalArgumentException("文件无法读取");
+                byte[] buffer = new byte[4096]; int n;
+                while ((n = in.read(buffer)) != -1) { if (out.size()+n > DeviceProfile.MAX_BYTES) throw new IllegalArgumentException("文件过大，最多 128 KB"); out.write(buffer,0,n); }
+                DeviceProfile parsed = new DeviceProfile(new String(out.toByteArray(),StandardCharsets.UTF_8));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new AlertDialog.Builder(this).setTitle("导入 " + parsed.value("device_model") + "？")
+                            .setMessage("将替换当前设备档案，并停止基础参数模拟。定位配置不变。")
+                            .setPositiveButton("导入", (d,w) -> {
+                                if (prefs.edit().putString(DeviceProfile.PREF,parsed.report.toString()).putBoolean("deviceEnabled",false).putString("deviceRevision",java.util.UUID.randomUUID().toString()).putBoolean("deviceProfileSeeded",true).commit()) { draw(); toast("已导入，尚未开启基础参数模拟"); }
+                                else toast("保存失败，原档案保留");
+                            }).setNegativeButton("取消", null).show();
+                });
+            } catch (Exception e) { runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) toast("导入失败：" + (e instanceof IllegalArgumentException ? e.getMessage() : e.getClass().getSimpleName())); }); }
+        }, "device-report-import").start();
+    }
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("lastMessage",lastMessage);b.putString("pendingRevision",pendingRevision);b.putString("pendingAction",pendingAction);b.putLong("pendingAt",pendingAt);b.putString("pendingReport",pendingReport);}
+    @Override protected void onResume() { super.onResume(); draw(); handler.removeCallbacks(tick); handler.post(tick); }
+    @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
+}

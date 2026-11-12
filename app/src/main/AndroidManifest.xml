@@ -1,0 +1,26 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.pengdeng.locationlab" android:versionCode="13" android:versionName="0.11.1-alpha">
+    <queries><package android:name="com.autonavi.minimap"/><package android:name="com.ss.android.lark"/></queries>
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
+    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="定位实验室" android:icon="@drawable/ic_lab" android:allowBackup="false" android:supportsRtl="true">
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="Android 16 系统定位结果替换实验模块；默认关闭" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+        <activity android:name=".LocationSnapshotsActivity" android:exported="false" />
+        <activity android:name=".DeviceProfileActivity" android:exported="false" />
+        <activity android:name=".DeviceCaptureActivity" android:exported="false" />
+        <activity android:name=".DomesticMapActivity" android:exported="false" />
+        <activity android:name=".DiagnosticActivity" android:exported="false" />
+        <activity android:name=".MapActivity" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <provider android:name=".ControlProvider" android:authorities="dev.pengdeng.locationlab.control" android:exported="true" android:grantUriPermissions="false" android:directBootAware="false" />
+    </application>
+</manifest>

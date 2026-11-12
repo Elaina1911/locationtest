@@ -1,0 +1,72 @@
+{
+  "schema": "device-info-collector/1",
+  "generated_at_unix_ms": 1794474885965,
+  "identity_clone_verified": false,
+  "fields": {
+    "manufacturer": {
+      "status": "collected",
+      "value": "Xiaomi",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "brand": {
+      "status": "collected",
+      "value": "Redmi",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "device_model": {
+      "status": "collected",
+      "value": "2510DRK44C",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "os_version": {
+      "status": "collected",
+      "value": "16",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "sdk_int": {
+      "status": "collected",
+      "value": 36,
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "build_incremental": {
+      "status": "collected",
+      "value": "OS3.0.24.0.WPKCNXM",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "language": {
+      "status": "collected",
+      "value": "zh",
+      "scope": "采集 App 当前语言；飞书可另设应用语言"
+    },
+    "timezone_id": {
+      "status": "collected",
+      "value": "Asia/Shanghai",
+      "scope": "设备公开参数；未证明参与飞书考勤设备绑定"
+    },
+    "timezone_raw_offset_hours": {
+      "status": "collected",
+      "value": 8,
+      "scope": "系统原始时区偏移；不含夏令时"
+    },
+    "density_dpi": {
+      "status": "collected",
+      "value": 420,
+      "scope": "采集 App 逻辑显示密度"
+    },
+    "display_density": {
+      "status": "collected",
+      "value": "mdpi",
+      "scope": "按已分析的飞书设备信息函数映射"
+    },
+    "resolution": {
+      "status": "collected",
+      "value": "2510x1156",
+      "scope": "采集 App 资源显示尺寸；分屏、兼容模式可能与飞书不同"
+    },
+    "feishu_version_name": {
+      "status": "collected",
+      "value": "8.5.4",
+      "scope": "本机已安装飞书包信息"
+    }
+  }
+}

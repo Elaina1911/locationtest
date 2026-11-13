@@ -1,0 +1,78 @@
+{
+  "updated": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "scope": "Derived redacted attachment evidence; no raw payloads, identifiers, coordinates or tokens.",
+  "archives": [
+    {
+      "file": "com.ss.android.lark(4).zip",
+      "sha256": "abfa7e5eb62030a013345508e5be0dce7ca1fdf91ac2999a55a24e757426b321",
+      "text_files": 60,
+      "records": 465,
+      "parse_errors": 0,
+      "events": {
+        "cache_process_task_use_cache": 15,
+        "compute_punch_ready_state_start": 99,
+        "update_punch_ready_state": 99,
+        "request_start": 56,
+        "request_success": 80,
+        "gps_node_receive_callback": 27,
+        "punch_start": 11,
+        "approval_check_no_need": 9,
+        "punch_fail": 8,
+        "abnormal_check_node_run": 4,
+        "request_sign_body_end": 5,
+        "punch_success": 3,
+        "native_success": 4,
+        "tap_rule_setting": 1,
+        "gps_within_range": 9,
+        "wifi_connected_callback": 17,
+        "gps_out_of_range": 15,
+        "gps_check_node_receive_callback": 2,
+        "wifi_scanned_callback": 1
+      },
+      "risk_responses": [
+        {
+          "time": "2026-11-12T17:00:20.133+08:00",
+          "file": "20261112_1794473976227.txt",
+          "event": "request_success",
+          "api": "clockIn",
+          "check_result": 2,
+          "fail_reason": 4,
+          "device_swap_fields_empty": true,
+          "bound_user_empty": true,
+          "max_device_num": 0,
+          "risk_check_token_present": true
+        },
+        {
+          "time": "2026-11-12T17:04:10.994+08:00",
+          "file": "20261112_1794474248235.txt",
+          "event": "request_success",
+          "api": "clockIn",
+          "check_result": 2,
+          "fail_reason": 4,
+          "device_swap_fields_empty": true,
+          "bound_user_empty": true,
+          "max_device_num": 0,
+          "risk_check_token_present": true
+        }
+      ]
+    },
+    {
+      "file": "com.ss.android.lark_test.zip",
+      "sha256": "bfc4a97559f3517d4a22d18da0366c5c22d0f4d97394cfbbfaeca5c5d1d6a63c",
+      "text_files": 1,
+      "records": 14,
+      "parse_errors": 0,
+      "events": {
+        "request_success": 5,
+        "wifi_connected_callback": 1,
+        "request_start": 2,
+        "compute_punch_ready_state_start": 2,
+        "update_punch_ready_state": 2,
+        "gps_node_receive_callback": 1,
+        "gps_within_range": 1
+      },
+      "risk_responses": []
+    }
+  ]
+}

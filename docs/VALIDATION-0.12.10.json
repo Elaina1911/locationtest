@@ -1,0 +1,20 @@
+{
+  "version": "0.12.10-alpha",
+  "version_code": 24,
+  "previous_validation": "docs/VALIDATION-0.12.9.json",
+  "android_sdk_compile": true,
+  "signature": "v3; original key",
+  "root_protocol_checks": 16,
+  "root_protocol_real_archive": {
+    "records": 465,
+    "risk_responses": 2,
+    "punch_events": 22
+  },
+  "previous_unchanged_jvm_checks": 447,
+  "apk_sha256": "909faa47a01f340b0c1e84af2fbec29717c8cddea5b83a0ccb350a63c73a4001",
+  "apk_bytes": 193625,
+  "live_root_su_app_process_tested": false,
+  "device_directory_and_picker_tested": false,
+  "read_scope": "Current Android user Feishu external TXT only; no /data/data; no file mutations",
+  "root_request": "Explicit button only; su -c app_process; 90 second deadline"
+}

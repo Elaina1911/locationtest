@@ -46,8 +46,19 @@ public final class LocalRiskLogReaderTest {
         }
         r=new LocalRiskLogReader();r.add(new ByteArrayInputStream(bytes.toByteArray()),true);check(r.analyze().report.observations==1);check(r.analyze().unassociated==1);
         r=new LocalRiskLogReader();boolean bounded=false;try{add(r,new String(new char[8*1024*1024+1]).replace('\0','x'));}catch(java.io.IOException expected){bounded=true;}check(bounded);
+        r=new LocalRiskLogReader();
+        r.addText(new ByteArrayInputStream((identity("u1",1,"dir-a")+"_%line%_"+request("d",2,"dir-b")).getBytes(StandardCharsets.UTF_8)),"account-a");
+        r.addText(new ByteArrayInputStream(request("d",3,"dir-c").getBytes(StandardCharsets.UTF_8)),"account-b");
+        check(r.analyze().report.observations==1);check(r.analyze().unassociated==1);
         if(args.length==2){
             r=new LocalRiskLogReader();try(FileInputStream in=new FileInputStream(args[0])){r.add(in,true);}result=r.analyze();
+            check(result.punches.size()==22);
+            long starts=result.punches.stream().filter(p->p.event.equals("punch_start")).count();
+            long success=result.punches.stream().filter(p->p.event.equals("punch_success")).count();
+            long failures=result.punches.stream().filter(p->p.event.equals("punch_fail")).count();
+            check(starts==11&&success==3&&failures==8);
+            check(result.punches.stream().filter(p->"field_check".equals(p.stage)&&p.event.equals("punch_fail")).count()==5);
+            check(result.punches.stream().filter(p->"server_clock_in".equals(p.stage)&&Long.valueOf(20006).equals(p.code)).count()==1);
             check(result.records==465);check(result.malformed==0);check(result.report.risks.size()==2);check(result.report.findings.isEmpty());
             check(result.report.risks.get(0).result==2&&result.report.risks.get(0).reason==4);
             System.out.println("Real archive A: records="+result.records+", risk responses="+result.report.risks.size()+", linked observations="+result.report.observations);

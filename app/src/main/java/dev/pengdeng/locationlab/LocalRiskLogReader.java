@@ -38,12 +38,24 @@ public final class LocalRiskLogReader {
     }
     public static final class Analysis {
         public final LocalRiskPolicy.Report report;
+        public final List<PunchEvent> punches;
         public final int files, records, duplicates, malformed, unassociated;
         Analysis(LocalRiskPolicy.Report report, int files, int records, int duplicates,
-                 int malformed, int unassociated) {
-            this.report=report; this.files=files; this.records=records; this.duplicates=duplicates;
+                 int malformed, int unassociated, List<PunchEvent> punches) {
+            this.punches=java.util.Collections.unmodifiableList(punches); this.report=report; this.files=files; this.records=records; this.duplicates=duplicates;
             this.malformed=malformed; this.unassociated=unassociated;
         }
+    }
+    public static final class PunchEvent {
+        public final long at;
+        public final String event, stage;
+        public final Long code;
+        PunchEvent(long at,String event,String stage,Long code){this.at=at;this.event=event;this.stage=stage;this.code=code;}
+    }
+    /** Scope separates loose files from different account directories, matching ZIP handling. */
+    public void addText(InputStream input,String scope) throws IOException {
+        if(++entries>MAX_FILES)throw new IOException("文件条目过多，请仅导出日志目录");
+        addText(read(input,true),scope);
     }
     public LocalRiskLogReader() { new SecureRandom().nextBytes(salt); }
     public void add(InputStream input, boolean zip) throws IOException {
@@ -107,7 +119,7 @@ public final class LocalRiskLogReader {
         JSONObject original=json.optJSONObject("data"), data=pick(original,"apiName");
         data.put("task",pick(original.optJSONObject("task"),"tenant_id","user_id"));
         JSONObject ctx=original.optJSONObject("punchContext");
-        if(ctx!=null)data.put("punchContext",new JSONObject().put("task",pick(ctx.optJSONObject("task"),"tenant_id","user_id")));
+        if(ctx!=null)data.put("punchContext",pick(ctx,"nodeKey","serverApiCode").put("task",pick(ctx.optJSONObject("task"),"tenant_id","user_id")));
         JSONObject body=original.optJSONObject("data");
         if(body!=null){
             JSONObject reduced=pick(body,"day");
@@ -135,6 +147,7 @@ public final class LocalRiskLogReader {
     public Analysis analyze() {
         List<LocalRiskPolicy.Observation> observations = new ArrayList<>();
         List<LocalRiskPolicy.ServerRisk> risks = new ArrayList<>();
+        List<PunchEvent> punches = new ArrayList<>();
         Map<String, Identity> identities = new HashMap<>();
         List<Row> ordered = new ArrayList<>(rows);
         ordered.sort(Comparator.comparingLong(r -> r.at));
@@ -147,6 +160,9 @@ public final class LocalRiskLogReader {
                 identities.remove(row.context); // Require task identity again after user-info refresh.
             JSONObject task=data.optJSONObject("task");
             JSONObject context=data.optJSONObject("punchContext");
+            if("punch_start".equals(event)||"punch_success".equals(event)||"punch_fail".equals(event))
+                punches.add(new PunchEvent(row.at,event,context==null?null:string(context,"nodeKey"),
+                        context==null?null:integer(context.opt("serverApiCode"))));
             if (task == null && context != null) task=context.optJSONObject("task");
             if ("request_success".equals(event) && ("getUserTask".equals(api) || "clockIn".equals(api))
                     && body != null) task=body.optJSONObject("user_task");
@@ -179,7 +195,7 @@ public final class LocalRiskLogReader {
             }
         }
         return new Analysis(LocalRiskPolicy.analyze(observations,risks,LocalRiskPolicy.DEFAULT_WINDOW_MS),
-                files,rows.size(),duplicates,malformed,incomplete);
+                files,rows.size(),duplicates,malformed,incomplete,punches);
     }
     private Identity identity(JSONObject task) {
         String tenant=string(task,"tenant_id"), user=string(task,"user_id");

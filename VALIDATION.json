@@ -1,115 +1,26 @@
 {
-  "version": "0.12.8-alpha",
-  "version_code": 22,
-  "status": "original-key signed APK built; known sync/async system-info routes adapted; device/ART and server validation pending",
-  "previous_validation": "docs/VALIDATION-0.12.7.json",
-  "jvm_policy_regression": {
-    "groups": 22,
-    "checks": 410,
-    "passed": true,
-    "includes_system_info_policy": 34,
-    "includes_system_info_adapter_authored_fixtures": 26
+  "version": "0.12.9-alpha",
+  "version_code": 23,
+  "previous_validation": "docs/VALIDATION-0.12.8.json",
+  "android_sdk_compile": true,
+  "signature": "v3; original key",
+  "jvm_existing_checks": 410,
+  "log_reader_checks": 37,
+  "unique_jvm_checks": 447,
+  "attachment_A": {
+    "records": 465,
+    "starts": 11,
+    "successes": 3,
+    "failures": 8,
+    "risk_responses": 2
   },
-  "log_import_tests": {
-    "checks": 31,
-    "passed": true,
-    "json_dependency": "JSON-java 20240303 (JVM only; Android uses system org.json)",
-    "real_archives": [
-      {
-        "records": 465,
-        "risk_responses": 2,
-        "linked_observations": 6,
-        "local_findings": 0
-      },
-      {
-        "records": 14,
-        "risk_responses": 0,
-        "linked_observations": 0,
-        "local_findings": 0
-      }
-    ]
+  "attachment_B": {
+    "records": 14,
+    "risk_responses": 0
   },
-  "unique_current_jvm_checks": 441,
-  "android_compile": {
-    "passed": true,
-    "platform": 36,
-    "build_tools": "36.0.0",
-    "compiler": "OpenJDK 21.0.13 jdk.compiler",
-    "source": 8,
-    "target": 8,
-    "application_classfiles": 96,
-    "classfile_major": 52
-  },
-  "apk": {
-    "filename": "K70-LocationLab-0.12.8-alpha.apk",
-    "repository_path": "releases/0.12.8-alpha/K70-LocationLab-0.12.8-alpha.apk",
-    "bytes": 189529,
-    "sha256": "2bf5cbfe75efc24a3540d0b536014e1c85e190465479d2c13040b069dfcfe06f",
-    "version_code": 22,
-    "min_sdk": 36,
-    "target_sdk": 36,
-    "built": true,
-    "signed": true,
-    "original_signing_file_available": true,
-    "replacement_key_generated": false,
-    "certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277",
-    "signing_scheme": "v3",
-    "signature_verified": true,
-    "alignment_verified": true,
-    "device_runtime_tested": false,
-    "dex_class_definitions": 209,
-    "classdefs_only_application": true
-  },
-  "local_analysis": {
-    "mode": "explicit TXT/ZIP import",
-    "realtime_manual_miniapp_observation": false,
-    "network_calls_added": false,
-    "host_data_modified": false,
-    "raw_logs_persisted": false,
-    "raw_identifiers_exported": false,
-    "per_import_salted_identity_digests": true,
-    "tenant_isolation": true,
-    "window_ms": 86400000,
-    "server_rule_equivalence_claimed": false,
-    "no_findings_means_safe": false,
-    "uncompressed_budget_bytes": 67108864,
-    "text_budget_bytes": 8388608,
-    "max_records": 10000,
-    "max_zip_entries": 10000,
-    "max_record_chars": 262144,
-    "max_json_depth": 48
-  },
-  "system_info_model": {
-    "user_confirmed_page": "device info collector",
-    "source": "miniapp common.js module 77 -> getSystemInfoSync() with JS memory cache",
-    "implementation_added": true,
-    "known_families": [
-      "Legacy",
-      "OpenAPI"
-    ],
-    "public_api_routes": [
-      "getSystemInfoSync",
-      "getSystemInfo async"
-    ],
-    "terminal_getters": 2,
-    "fields": [
-      "model",
-      "brand",
-      "system",
-      "language"
-    ],
-    "screen_layout_and_capabilities_preserved": true,
-    "host_cached_dto_mutated": false,
-    "request_arguments_modified": false,
-    "original_exceptions_preserved": true,
-    "per_route_revision_match_telemetry": true,
-    "device_tested": false,
-    "js_cache_invalidated": false,
-    "all_unknown_interfaces_claimed_covered": false
-  },
-  "compatibility": {
-    "feishu_version_whitelist_added": false,
-    "existing_hooks_changed": true,
-    "android_min_sdk_unchanged": 36
-  }
+  "apk_sha256": "f54a18e8b756967f89566560454da7d3647dbf6e434236c831c8c5b0104c96f1",
+  "apk_bytes": 193625,
+  "device_directory_and_picker_tested": false,
+  "production_server_tested": false,
+  "access_note": "No permission bypass. Other app Android/data generally denied; exported directory supported."
 }

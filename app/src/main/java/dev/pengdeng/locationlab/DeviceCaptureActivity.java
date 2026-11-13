@@ -36,15 +36,13 @@ public final class DeviceCaptureActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         ui = new LabUi(this); body = ui.page();
-        ui.button(body,"返回设备档案",false,v -> finish());
-        label("采集本机信息", 27, Color.rgb(17, 48, 59));
-        label("0.11 · 内置采集 · 本地导出", 14, Color.DKGRAY);
-        actionResult=ui.notice(body);ui.message(actionResult,"info","本机信息采集","用于保存或导出手机参数，不会自动开启任何模拟功能。");
-        label("用于对比两台手机的公开设备参数。采集过程不发出网络请求，也不读取飞书私有文件。", 16, Color.DKGRAY);
-        label("采集边界", 20, Color.rgb(17, 88, 93));
-        label("Android ID 仅属于本采集 App，不代表飞书看到的值。飞书 DID、IID、OAID 等未获取的字段会明确标记。导出的 JSON 不是已验证的设备克隆配置。", 15, Color.DKGRAY);
-        label("可选：手动记录原机标识", 20, Color.rgb(17, 88, 93));
-        label("只粘贴已确认的单个设备标识。不要粘贴 Token、Cookie、验证码、完整配置或数据库。手动值仅作记录，无法验证来源或是否用于考勤。", 14, Color.DKGRAY);
+        ui.header(body,"设备采集","读取本机信息 · 保存设备档案");
+        ui.button(body,"返回设备配置",false,v->finish());
+        actionResult=ui.notice(body);actionResult.setVisibility(View.GONE);
+        ui.help(body,"采集说明","采集公开设备参数，不发出网络请求，不读取飞书私有文件。Android ID 属于本采集 App；飞书 DID、IID 和 OAID 未获取时会明确标记。");
+        LinearLayout pageBody=body;
+        body=ui.fold(pageBody,"手动记录标识（可选）");
+        label("填写已确认的单个设备标识，不知道可留空。",13,LabUi.MUTED);
         did = input("飞书内部 DID（不知道就留空）");
         iid = input("飞书内部 IID（不知道就留空）");
         miniapp = input("小程序 deviceID（与内部 DID 不同，可留空）");
@@ -54,6 +52,7 @@ public final class DeviceCaptureActivity extends Activity {
             miniapp.setText(state.getString("miniapp", ""));
             pendingExport = state.getString("pendingExport");
         }
+        body=ui.card(pageBody);ui.section(body,"保存与导出");
         button("保存为本机的设备档案", v -> {
             String json = makeReport(); if (json == null) return;
             try {
@@ -84,7 +83,7 @@ public final class DeviceCaptureActivity extends Activity {
             try { startActivityForResult(intent, SAVE); }
             catch (RuntimeException e) { pendingExport = null; toast("无法打开文件选择器，可使用复制 JSON"); }
         });
-        label("报告预览", 20, Color.rgb(17, 88, 93));
+        body=ui.fold(pageBody,"完整报告预览");
         preview = label("", 12, Color.DKGRAY);
         preview.setTypeface(android.graphics.Typeface.MONOSPACE);
         preview.setTextIsSelectable(true);

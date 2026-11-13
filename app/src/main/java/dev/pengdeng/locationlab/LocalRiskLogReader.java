@@ -39,10 +39,11 @@ public final class LocalRiskLogReader {
     public static final class Analysis {
         public final LocalRiskPolicy.Report report;
         public final List<PunchEvent> punches;
+        final List<AttendanceTimeline.Record> attendance;
         public final int files, records, duplicates, malformed, unassociated;
         Analysis(LocalRiskPolicy.Report report, int files, int records, int duplicates,
-                 int malformed, int unassociated, List<PunchEvent> punches) {
-            this.punches=java.util.Collections.unmodifiableList(punches); this.report=report; this.files=files; this.records=records; this.duplicates=duplicates;
+                 int malformed, int unassociated, List<PunchEvent> punches, List<AttendanceTimeline.Record> attendance) {
+            this.attendance=attendance; this.punches=java.util.Collections.unmodifiableList(punches); this.report=report; this.files=files; this.records=records; this.duplicates=duplicates;
             this.malformed=malformed; this.unassociated=unassociated;
         }
     }
@@ -148,11 +149,13 @@ public final class LocalRiskLogReader {
         List<LocalRiskPolicy.Observation> observations = new ArrayList<>();
         List<LocalRiskPolicy.ServerRisk> risks = new ArrayList<>();
         List<PunchEvent> punches = new ArrayList<>();
+        AttendanceTimeline timeline=new AttendanceTimeline();
         Map<String, Identity> identities = new HashMap<>();
         List<Row> ordered = new ArrayList<>(rows);
         ordered.sort(Comparator.comparingLong(r -> r.at));
         incomplete=0;
         for (Row row : ordered) {
+            timeline.accept(row.context,row.at,row.json);
             JSONObject data=row.json.optJSONObject("data");
             String event=string(row.json,"event"), api=string(data,"apiName");
             JSONObject body=data.optJSONObject("data");
@@ -195,7 +198,7 @@ public final class LocalRiskLogReader {
             }
         }
         return new Analysis(LocalRiskPolicy.analyze(observations,risks,LocalRiskPolicy.DEFAULT_WINDOW_MS),
-                files,rows.size(),duplicates,malformed,incomplete,punches);
+                files,rows.size(),duplicates,malformed,incomplete,punches,timeline.records());
     }
     private Identity identity(JSONObject task) {
         String tenant=string(task,"tenant_id"), user=string(task,"user_id");

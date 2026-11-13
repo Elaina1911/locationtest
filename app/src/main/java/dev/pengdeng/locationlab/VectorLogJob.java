@@ -1,6 +1,6 @@
 package dev.pengdeng.locationlab;
 
-/** One explicit, expiring request. Raw logs and identifiers are never stored here. */
+/** One explicit, expiring request. Only an explicit view payload is held in memory until expiry or cancellation. */
 final class VectorLogJob {
     private String job="",state="MISSING",report="";
     private long until;
@@ -9,7 +9,7 @@ final class VectorLogJob {
     synchronized String claim(long now){expire(now);if(!state.equals("WAITING"))return "";state="READING";return job;}
     synchronized void finish(String token,boolean ok,String value,long now){
         expire(now);if(!job.equals(token)||!state.equals("READING"))return;
-        if(value==null||value.length()>48000)ok=false;
+        if(value==null||value.length()>160000)ok=false;
         state=ok?"DONE":"FAILED";report=ok?value:"";
     }
     synchronized String state(String token,long now){expire(now);return !job.isEmpty()&&job.equals(token)?state:"MISSING";}

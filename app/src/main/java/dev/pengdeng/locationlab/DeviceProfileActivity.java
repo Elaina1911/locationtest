@@ -32,14 +32,15 @@ public final class DeviceProfileActivity extends Activity {
     @Override public void onCreate(Bundle state) { super.onCreate(state); DeviceProfile.seed(this); prefs = getSharedPreferences(ControlProvider.PREFS, 0); if(state!=null){lastMessage=state.getString("lastMessage","");pendingRevision=state.getString("pendingRevision","");pendingAction=state.getString("pendingAction","");pendingAt=state.getLong("pendingAt");pendingReport=state.getString("pendingReport");} draw(); }
     private void draw() {
         ui = new LabUi(this); LinearLayout page = ui.page();
-        ui.header(page, "飞书设备信息", "管理档案与设备基础参数模拟");
+        ui.header(page, "设备配置", "设备档案与运行状态");
         ui.nav(page, "设备", () -> finish(), () -> {}, () -> startActivity(new Intent(this, DiagnosticActivity.class)));
         LinearLayout running=ui.card(page);stateTitle=ui.section(running,"正在检查运行状态");stateNote=ui.text(running,"",14,LabUi.MUTED);
-        connectionSummary=ui.notice(running);ui.message(connectionSummary,"info","连接诊断","正在读取；没有回报时也会显示明确说明。");
-        ui.text(running,"连接诊断包含只读考勤配置、打卡请求与回包轨迹；不导出账号、设备 ID、定位或认证信息。",13,LabUi.MUTED);
-        ui.action(running,"导出连接诊断","把当前连接、启动阶段和错误保存为文本文件",false,v->exportReport());
-        ui.button(running,"复制诊断内容",false,v->{getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("连接诊断",ConnectionReport.build(this)));toast("连接诊断已复制，不包含设备ID、坐标或登录凭证。");});
-        feedback=ui.notice(running);ui.message(feedback,"info",lastMessage.isEmpty()?"这个页面能做什么":"操作结果",lastMessage.isEmpty()?"为飞书提供档案中的型号、名称等基础参数。它与定位模拟分开控制，不复制设备 ID 或登录身份。":lastMessage);
+        LinearLayout connectionTools=ui.fold(running,"连接详情与导出");
+        connectionSummary=ui.notice(connectionTools);ui.message(connectionSummary,"info","连接诊断","正在读取；没有回报时也会显示明确说明。");
+        ui.text(connectionTools,"连接诊断包含只读考勤配置、打卡请求与回包轨迹；不导出账号、设备 ID、定位或认证信息。",13,LabUi.MUTED);
+        ui.action(connectionTools,"导出连接诊断","把当前连接、启动阶段和错误保存为文本文件",false,v->exportReport());
+        ui.button(connectionTools,"复制诊断内容",false,v->{getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("连接诊断",ConnectionReport.build(this)));toast("连接诊断已复制，不包含设备ID、坐标或登录凭证。");});
+        feedback=ui.notice(running);if(lastMessage.isEmpty())feedback.setVisibility(android.view.View.GONE);else ui.message(feedback,"info","操作结果",lastMessage);
         LinearLayout combined=ui.card(page);ui.section(combined,"一键测试配置");
         ui.text(combined,"Redmi 2510DRK44C · Android 16 · 使用已保存定位和内置小程序 ID。统一运行 30 分钟。档案未提供飞书 Android ID，该项保持关闭。",14,LabUi.MUTED);
         oneClickLocationStatus=ui.text(combined,"正在读取定位状态…",14,LabUi.INK);
@@ -62,7 +63,7 @@ public final class DeviceProfileActivity extends Activity {
         });
         ui.action(summary, "采集这台手机的信息", "查看当前手机参数，或导出给另一台手机使用", false, v -> startActivity(new Intent(this, DeviceCaptureActivity.class)));
         LinearLayout simulation = ui.card(page); ui.section(simulation, "准备模拟的设备");
-        ui.text(simulation, "不限制飞书版本号；仅在设备接口、字段和原始返回值符合预期时处理。可覆盖基础参数，不是完整设备身份复制，也不改变登录授权判断。", 14, LabUi.MUTED);
+        ui.help(simulation,"设备模拟说明","不限制飞书版本号，按运行时接口匹配。基础参数单独控制，持续 30 分钟，不复制完整设备身份。");
         if (profile != null) { ui.text(simulation, "手机型号  " + profile.value("device_model") + "\n系统版本  Android " + profile.value("os_version"),16,LabUi.INK); }
         if (profile != null) {
             Bundle display = profile.metadata();
@@ -76,11 +77,13 @@ public final class DeviceProfileActivity extends Activity {
             else toast("停止配置保存失败");
         });
         runtime = ui.text(simulation, "正在检查接口状态…", 12, LabUi.MUTED); runtime.setTextIsSelectable(true);runtime.setVisibility(android.view.View.GONE);
-        systemInfoCoverage=ui.text(simulation,"正在检查小程序系统信息接口…",14,LabUi.INK);
-        ui.text(simulation,"系统信息覆盖型号、品牌、系统版本和语言；屏幕布局与运行能力保留原值。分项匹配表示至少一个进程已有调用证据，不代表所有进程或 JS 缓存均已刷新。请重开采集页复测。服务端绑定名称另行显示。",13,LabUi.MUTED);
+        LinearLayout coverageDetails=ui.fold(simulation,"接口状态与覆盖");
+        systemInfoCoverage=ui.text(coverageDetails,"正在检查小程序系统信息接口…",14,LabUi.INK);
+        ui.help(coverageDetails,"接口覆盖说明","覆盖型号、品牌、系统版本和语言。分项匹配表示已有调用证据；更新后重开采集页刷新缓存。服务端绑定名称另行显示。");
         ui.action(simulation,"打开飞书应用设置","需要重启旧进程时，在系统页面按“强行停止”，再重新打开飞书",false,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:com.ss.android.lark")));}catch(RuntimeException e){toast("无法打开应用设置，请手动进入系统设置。");}});
         ui.button(simulation,"显示 / 隐藏技术详情",false,v->runtime.setVisibility(runtime.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
-        LinearLayout androidIdentity=ui.card(page);ui.section(androidIdentity,"飞书 Android ID 测试");
+        LinearLayout advanced=ui.fold(page,"标识与高级测试");
+        LinearLayout androidIdentity=ui.card(advanced);ui.section(androidIdentity,"飞书 Android ID 测试");
         ui.text(androidIdentity,"仅改变飞书进程调用系统 Android ID 接口时的返回值。目标为 16 位十六进制，与你提供的 64 位小程序 ID 不同。",14,LabUi.MUTED);
         androidIdStatus=ui.text(androidIdentity,"正在读取 Android ID 状态…",14,LabUi.INK);androidIdStatus.setTextIsSelectable(true);
         ui.action(androidIdentity,"填写 Android ID 并开始","独立运行 30 分钟；不启动型号、定位或小程序 ID 模拟",true,v->startAndroidId());
@@ -90,7 +93,7 @@ public final class DeviceProfileActivity extends Activity {
             }else toast("Android ID 停止配置保存失败");
         });
         ui.text(androidIdentity,"下方原值是飞书进程中该方法的原返回值；最近读取值带有时间，不代表 SDK 已刷新缓存或注册 DID 已改变。完整值只在本地页面展示。",13,LabUi.MUTED);
-        LinearLayout identity = ui.card(page); ui.section(identity, "小程序 deviceID 返回值测试");
+        LinearLayout identity = ui.card(advanced); ui.section(identity, "小程序 deviceID 返回值测试");
         ui.text(identity,"在结构匹配的小程序成功回调中返回你填写的 64 位十六进制 ID。单独控制，持续 30 分钟。",14,LabUi.MUTED);
         miniappStatus=ui.text(identity,"正在读取小程序 ID 状态…",14,LabUi.INK);
         ui.action(identity,"使用内置模拟 ID 开始","使用你指定的 a4c7…a5a3，持续 30 分钟",true,v->beginMiniappId(MiniappIdPreset.ID));
@@ -274,7 +277,7 @@ public final class DeviceProfileActivity extends Activity {
             case "feishu_miniapp_device_id": return "小程序 deviceID"; default: return key;
         }
     }
-    private void toast(String text) { lastMessage=text;if(feedback!=null)ui.message(feedback,text.contains("失败")?"error":"info","操作结果",text); }
+    private void toast(String text) { if(feedback!=null)feedback.setVisibility(android.view.View.VISIBLE); lastMessage=text;if(feedback!=null)ui.message(feedback,text.contains("失败")?"error":"info","操作结果",text); }
     private void updateSystemInfoCoverage(Bundle b){
         if(systemInfoCoverage==null)return;
         StringBuilder out=new StringBuilder("小程序系统信息分项\n");

@@ -18,7 +18,7 @@ final class VectorLogBridge {
                 Bundle result=new Bundle();result.putString("job",job);
                 try{
                     LocalRiskLogReader.Analysis analysis=new LocalLogDirectory().readFeishu();
-                    result.putString("report",LocalRiskReport.format(analysis));result.putBoolean("ok",true);
+                    result.putString("report",AttendancePayload.encode(analysis));result.putBoolean("ok",true);
                 }catch(Throwable e){result.putBoolean("ok",false);}
                 try{context.getContentResolver().call(ControlProvider.URI,"logComplete","com.ss.android.lark",result);}
                 catch(Throwable ignored){}finally{reading.set(false);}

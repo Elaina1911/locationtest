@@ -110,8 +110,9 @@ public final class LocationSnapshotsActivity extends Activity {
                     ui.text(card,SnapshotReplay.fromRecord(record).summary(),13,LabUi.MUTED);
                     ui.action(card,"使用全部定位来源","整份载入，返回首页按“开始模拟”",true,v->choose(record));
                 }catch(Exception invalid){ui.text(card,"这份快照没有可用位置，请重新采集。",14,LabUi.MUTED);}
-                ui.action(card,"查看详情","查看记录内容、导出文件或调整默认位置",false,v->show(record));
-                ui.button(card,"删除",false,v->new AlertDialog.Builder(this).setTitle("删除“"+record.optString("name")+"”？").setMessage("只删除这份快照，不会停止已经运行的模拟。")
+                LinearLayout moreTools=ui.fold(card,"更多操作");
+                ui.action(moreTools,"查看详情","查看记录内容、导出文件或调整默认位置",false,v->show(record));
+                ui.button(moreTools,"删除",false,v->new AlertDialog.Builder(this).setTitle("删除“"+record.optString("name")+"”？").setMessage("只删除这份快照，不会停止已经运行的模拟。")
                     .setPositiveButton("删除",(d,w)->{if(SnapshotStore.remove(prefs,record.optString("id"))){lastNotice="快照已删除。";draw();}else toast("删除失败，快照仍保留。");}).setNegativeButton("取消",null).show());
             }
         }

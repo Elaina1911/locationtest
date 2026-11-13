@@ -1,173 +1,171 @@
 package dev.pengdeng.locationlab;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.BufferedInputStream;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-/** Explicitly selected local log analysis; no hooks, business requests or automatic uploads. */
+/** User-initiated log reads, shown as inspectable attendance records. */
 public final class LocalRiskActivity extends Activity {
-    private static final int OPEN_LOGS=410, OPEN_DIRECTORY=411;
+    private static final int OPEN_LOGS=410,OPEN_DIRECTORY=411;
+    private final AtomicInteger generation=new AtomicInteger();
+    private final List<Button> controls=new ArrayList<>();
+    private LabUi ui;
+    private LinearLayout rows,filters;
+    private TextView notice,summary,source;
+    private ProgressBar progress;
+    private Button cancel,retry,more,copy;
     private Uri directory;
     private Thread worker;
     private volatile String vectorJob="";
-    private final List<Button> directoryButtons=new ArrayList<>();
-    private final AtomicInteger generation=new AtomicInteger();
-    private LabUi ui;
-    private TextView output;
-    private Button open, copy;
-    private String report="";
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        ui=new LabUi(this); LinearLayout page=ui.page();
-        ui.header(page,"本地风险分析","离线日志 · 不代表正式服务端预测");
+    private JSONObject payload;
+    private String filter="ALL",sourceName="",report="";
+    private int visible=30;
+    private Runnable lastRead;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);ui=new LabUi(this);LinearLayout page=ui.page();
+        ui.header(page,"打卡记录","读取日志 · 查看状态与异常详情");
         ui.button(page,"返回",false,v->finish());
-        LinearLayout help=ui.card(page); ui.section(help,"分析范围");
-        ui.text(help,"选择打卡日志 TXT 或日志 ZIP，可多选。区分服务端已返回的风险与本地观察到的账号/设备关联线索。\n"
-                +"以每条记录为基准检查前 24 小时，仅为本地提示规则；未发现线索不代表没有风险。目录读取会自动解析其中的 TXT；刷新会重新扫描，不实时预测下一次打卡。",14,LabUi.MUTED);
-        ui.text(help,"Android 11 及以上通常禁止普通应用读取其他应用的 Android/data 目录。可尝试系统目录授权；部分系统不开放此目录时，先将日志复制到 Download 下再选择。读取失败不代表没有异常。",14,LabUi.MUTED);
-        directoryButtons.add(ui.button(help,"检查并读取飞书外部日志目录",false,v->scanDirectory(1)));
-        ui.text(help,"Root 设备可使用下方独立入口，点击后向 Root 管理器申请授权，只读扫描当前 Android 用户的飞书外部 TXT 日志。",14,LabUi.MUTED);
-        directoryButtons.add(ui.button(help,"Vector 读取飞书日志",true,v->readViaVector()));
-        ui.text(help,"Vector 入口需要模块已勾选飞书并重启飞书；请让飞书主进程保持运行。由飞书进程读取自身日志，只返回脱敏分析报告。",14,LabUi.MUTED);
-        directoryButtons.add(ui.button(help,"Root 读取飞书日志",true,v->scanDirectory(2)));
-        directoryButtons.add(ui.button(help,"选择日志目录（系统授权）",true,v->{
-            Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
-                    android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",
-                            "primary:Android/data/com.ss.android.lark"));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            try{startActivityForResult(intent,OPEN_DIRECTORY);}catch(RuntimeException e){output.setText("系统目录选择器不可用。");}
-        }));
-        directoryButtons.add(ui.button(help,"刷新所选日志目录",false,v->scanDirectory(0)));
-        String saved=getPreferences(MODE_PRIVATE).getString("logTree",null);
-        if(saved!=null)directory=Uri.parse(saved);
-        open=ui.button(help,"选择日志 TXT / ZIP",true,v->choose());
-        ui.button(help,"清除分析结果",false,v->{generation.incrementAndGet();cancelVector();if(worker!=null)worker.interrupt();setBusy(false);report="";output.setText("尚未导入日志。");copy.setEnabled(false);});
-        LinearLayout coverage=ui.card(page); ui.section(coverage,"型号读取覆盖");
-        ui.text(coverage,"设备信息采集页的型号来自 getSystemInfoSync()，并可能被 JS 缓存。本版新增 Legacy/OpenAPI 两套同步与异步入口的共同返回点适配，实际命中请看设备页的分项状态。重开采集页复测缓存；服务端绑定设备名称是另一来源。",14,LabUi.MUTED);
-        LinearLayout result=ui.card(page); ui.section(result,"分析结果");
-        output=ui.text(result,"尚未导入日志。",14,LabUi.INK);output.setTextIsSelectable(true);
-        copy=ui.button(result,"复制脱敏报告",false,v->{
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("本地风险分析",report));
-        });copy.setEnabled(false);
-        if(state!=null){report=state.getString("report","");if(!report.isEmpty()){output.setText(report);copy.setEnabled(true);}}
+        LinearLayout actions=ui.card(page);ui.section(actions,"读取日志");
+        controls.add(ui.action(actions,"通过 Vector 读取","先启动飞书，再返回读取",true,v->vector()));
+        LinearLayout tools=ui.row(actions);
+        controls.add(ui.compact(tools,"其他读取方式",v->sources()));
+        controls.add(ui.compact(tools,"刷新",v->{if(lastRead!=null)lastRead.run();else sources();}));
+        source=ui.text(actions,"支持 Vector、Root、目录授权和 TXT / ZIP 文件。",12,LabUi.MUTED);
+        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);actions.addView(progress);progress.setVisibility(View.GONE);
+        notice=ui.notice(actions);ui.message(notice,"info","还没有读取记录","选择一种读取方式开始。");
+        LinearLayout ongoing=ui.row(actions);
+        cancel=ui.compact(ongoing,"取消读取",v->{stop();busy(false);summary.setText("本次读取已取消");ui.message(notice,"info","已取消","本次结果已丢弃，可重新读取。");});cancel.setVisibility(View.GONE);
+        retry=ui.compact(ongoing,"重试",v->{if(lastRead!=null)lastRead.run();else sources();});retry.setVisibility(View.GONE);
+        LinearLayout records=ui.card(page);ui.section(records,"记录概览");
+        summary=ui.text(records,"正常 0   异常 0   待确认 0",16,LabUi.INK);
+        ui.text(records,"绿色：成功且未见异常；红色：失败或有风险证据；黄色：结果缺失或信息待核对。",12,LabUi.MUTED);
+        filters=ui.row(records);filterButtons();
+        rows=ui.column();page.addView(rows);
+        more=ui.button(page,"显示更多记录",false,v->{visible+=30;renderRows();});more.setVisibility(View.GONE);
+        LinearLayout footer=ui.card(page);
+        copy=ui.button(footer,"查看 / 复制汇总",false,v->textDialog("日志汇总",report));copy.setEnabled(false);
+        ui.button(footer,"清除本次记录",false,v->{stop();busy(false);payload=null;report="";rows.removeAllViews();summary.setText("正常 0   异常 0   待确认 0");more.setVisibility(View.GONE);copy.setEnabled(false);ui.message(notice,"info","已清除","未删除手机中的日志文件。");});
+        String saved=getPreferences(MODE_PRIVATE).getString("logTree",null);if(saved!=null)directory=Uri.parse(saved);
+        if(state!=null)ui.message(notice,"info","请重新读取日志","页面重建后不保留账号和设备记录。");
     }
-    private void choose() {
-        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
-        intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
-        try {startActivityForResult(intent,OPEN_LOGS);}catch(RuntimeException unavailable){output.setText("系统文件选择器不可用。");}
+    private void filterButtons(){
+        filters.removeAllViews();String[] labels={"全部","正常","异常","待确认"},keys={"ALL","NORMAL","ISSUE","PENDING"};
+        for(int i=0;i<keys.length;i++){final String key=keys[i];Button b=ui.compact(filters,labels[i],v->{filter=key;visible=30;filterButtons();renderRows();});
+            if(key.equals(filter)){b.setBackground(ui.background(LabUi.ACCENT,10));b.setTextColor(Color.WHITE);}}
     }
-    @Override protected void onActivityResult(int request,int result,Intent data) {
-        super.onActivityResult(request,result,data);
-        if(request==OPEN_DIRECTORY&&result==RESULT_OK&&data!=null&&data.getData()!=null){
-            directory=data.getData();
-            try{getContentResolver().takePersistableUriPermission(directory,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                getPreferences(MODE_PRIVATE).edit().putString("logTree",directory.toString()).apply();}
+    private void sources(){
+        new AlertDialog.Builder(this).setTitle("选择读取方式")
+            .setItems(new String[]{"Root 直接读取飞书日志","系统目录授权","导入 TXT / ZIP","普通权限检查飞书目录"},(d,which)->{
+                if(which==0)scan(2);else if(which==1)chooseDirectory();else if(which==2)chooseFiles();else scan(1);
+            }).setNegativeButton("取消",null).show();
+    }
+    private void chooseDirectory(){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Android/data/com.ss.android.lark"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(intent,OPEN_DIRECTORY);}catch(RuntimeException e){failure("系统目录选择器不可用，请换一种读取方式。");}
+    }
+    private void chooseFiles(){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        try{startActivityForResult(intent,OPEN_LOGS);}catch(RuntimeException e){failure("系统文件选择器不可用。");}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);if(result!=RESULT_OK||data==null)return;
+        if(request==OPEN_DIRECTORY&&data.getData()!=null){
+            directory=data.getData();try{getContentResolver().takePersistableUriPermission(directory,Intent.FLAG_GRANT_READ_URI_PERMISSION);getPreferences(MODE_PRIVATE).edit().putString("logTree",directory.toString()).apply();}
             catch(SecurityException e){getPreferences(MODE_PRIVATE).edit().remove("logTree").apply();}
-            scanDirectory(0);return;
+            scan(0);return;
         }
-        if(request!=OPEN_LOGS||result!=RESULT_OK||data==null)return;
+        if(request!=OPEN_LOGS)return;
         List<Uri> uris=new ArrayList<>();ClipData selected=data.getClipData();
-        if(selected!=null){for(int i=0;i<selected.getItemCount();i++)uris.add(selected.getItemAt(i).getUri());}
-        else if(data.getData()!=null)uris.add(data.getData());
-        if(uris.isEmpty())return;
-        if(uris.size()>8){output.setText("每次最多选择 8 个文件；可将同批日志打成 ZIP。");return;}
-        int token=generation.incrementAndGet();report="";copy.setEnabled(false);setBusy(true);output.setText("正在本地分析…");
-        new Thread(()->{
-            String value;
-            try {
-                LocalRiskLogReader reader=new LocalRiskLogReader();
-                for(Uri uri:uris){
-                    if(token!=generation.get())return;
-                    java.io.InputStream source=getContentResolver().openInputStream(uri);
-                    if(source==null)throw new IOException("无法打开所选文件");
-                    try(BufferedInputStream in=new BufferedInputStream(source)){
-                        in.mark(4);int a=in.read(),b=in.read();in.reset();
-                        reader.add(in,a=='P'&&b=='K');
-                    }
-                }
-                value=LocalRiskReport.format(reader.analyze());
-            } catch(IOException error){value="分析未完成："+safeError(error)+"\n没有生成完整结论，请重新选择日志。";}
-              catch(RuntimeException error){value="分析未完成：文件内容无法处理。没有生成完整结论。";}
-            final String done=value;
-            runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;report=done;output.setText(done);setBusy(false);copy.setEnabled(true);});
-        },"local-risk-import").start();
+        if(selected!=null){for(int i=0;i<selected.getItemCount();i++)uris.add(selected.getItemAt(i).getUri());}else if(data.getData()!=null)uris.add(data.getData());
+        if(uris.isEmpty())return;if(uris.size()>8){failure("每次最多选择 8 个文件，也可以将同批日志打成 ZIP。");return;}
+        final List<Uri> files=new ArrayList<>(uris);lastRead=()->importFiles(files);importFiles(files);
     }
-    private void scanDirectory(int mode){
-        if(mode==0&&directory==null){output.setText("请先选择日志目录（系统授权）。");return;}
-        final Uri selected=directory;
-        final int token=generation.incrementAndGet();
-        report="";copy.setEnabled(false);setBusy(true);output.setText("正在只读扫描并解析日志…");
+    private interface Read {String run()throws Exception;}
+    private void execute(String name,String hint,Read read){
+        stop();int token=generation.get();sourceName=name;source.setText("本次来源："+name);busy(true);retry.setVisibility(View.GONE);
+        payload=null;report="";copy.setEnabled(false);rows.removeAllViews();more.setVisibility(View.GONE);summary.setText("正在读取…");
+        ui.message(notice,"info","正在读取日志",hint);
         worker=new Thread(()->{
-            String value;
-            try{
-                LocalLogDirectory scanner=new LocalLogDirectory();
-                value=LocalRiskReport.format(mode==2?RootLogReader.read(this):mode==1?scanner.readFeishu():scanner.read(getContentResolver(),selected));
-            }catch(IOException|RuntimeException e){
-                value=mode==2?"Root 读取未完成，未生成分析结论。请检查 su 是否可用、是否已授权，以及飞书外部日志是否存在。授权等待/扫描最多 90 秒；日志变动、限额或权限错误也会中止读取。":mode==1?"无法完整读取飞书外部目录，未生成分析结论。普通权限通常不能访问 Android/data/com.ss.android.lark。请先将打卡日志复制到 Download 下的独立目录，再选择该目录。"
-                    :"目录分析未完成，未生成完整结论。请检查目录授权是否仍有效，并仅选择打卡日志目录（最多 10000 项、32 层、64 MB，单个 TXT 8 MB）。";
-            }
-            final String done=value;
-            runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;
-                report=done;output.setText(done);setBusy(false);copy.setEnabled(true);});
-        },"local-log-directory");worker.start();
+            try{String result=read.run();if(Thread.currentThread().isInterrupted())return;JSONObject parsed=new JSONObject(result);
+                if(parsed.optInt("schema")!=2||parsed.optJSONArray("rows")==null)throw new IOException("模块版本不一致，请更新后重启飞书。");
+                runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;payload=parsed;report=parsed.optString("summary");visible=30;filter="ALL";busy(false);copy.setEnabled(true);filterButtons();
+                    summary.setText("正常 "+parsed.optInt("normal")+"   异常 "+parsed.optInt("issue")+"   待确认 "+parsed.optInt("pending"));
+                    int total=parsed.optInt("total");ui.message(notice,total==0?"warning":"success",total==0?"没有识别到打卡记录":"读取完成 · "+total+" 条记录",total==0?"读取到 "+parsed.optInt("events")+" 条日志事件，但缺少打卡记录；不表示没有异常。":"点击记录查看详情。账号与设备字段按日志原值显示。");renderRows();});
+            }catch(InterruptedException e){Thread.currentThread().interrupt();}
+            catch(Exception e){String message=e instanceof org.json.JSONException&&name.equals("Vector")?"模块返回格式不匹配，请更新模块后彻底重启飞书再试。":e instanceof IOException&&e.getMessage()!=null?e.getMessage():"文件无法处理或模块通信失败，请检查读取方式后重试。";
+                runOnUiThread(()->{if(token==generation.get()&&!isFinishing()&&!isDestroyed())failure(message);});}
+        },"attendance-read");worker.start();
     }
-    private void cancelVector(){
-        String job=vectorJob;vectorJob="";
-        if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}
+    private void importFiles(List<Uri> files){
+        execute("文件导入","正在解析所选 TXT / ZIP…",()->{
+            LocalRiskLogReader reader=new LocalRiskLogReader();
+            for(Uri uri:files){if(Thread.currentThread().isInterrupted())throw new InterruptedException();java.io.InputStream raw=getContentResolver().openInputStream(uri);
+                if(raw==null)throw new IOException("所选文件无法打开，请重新选择。");
+                try(BufferedInputStream in=new BufferedInputStream(raw)){in.mark(4);int a=in.read(),b=in.read();in.reset();reader.add(in,a=='P'&&b=='K');}}
+            return AttendancePayload.encode(reader.analyze());
+        });
     }
-    private void readViaVector(){
-        final int token=generation.incrementAndGet();report="";copy.setEnabled(false);setBusy(true);
-        output.setText("等待 Vector 飞书进程读取日志…请保持飞书已运行。");
-        worker=new Thread(()->{
-            String value;
+    private void scan(int mode){
+        if(mode==0&&directory==null){chooseDirectory();return;}
+        final Uri selected=directory;lastRead=()->scan(mode);
+        execute(mode==2?"Root":mode==1?"普通权限":"系统目录授权",mode==2?"请在 Root 管理器授权，最多等待 90 秒。":"正在扫描 TXT 日志…",()->{
+            try{LocalLogDirectory scanner=new LocalLogDirectory();return AttendancePayload.encode(mode==2?RootLogReader.read(this):mode==1?scanner.readFeishu():scanner.read(getContentResolver(),selected));}
+            catch(IOException|RuntimeException e){throw new IOException(mode==2?"Root 读取未完成。请检查 su 授权与日志目录；超时、日志变动或数据超限也会中止读取。":mode==1?"普通权限无法读取飞书目录，请改用 Vector、Root 或系统目录授权。":"目录读取未完成。请重新授权，并只选择打卡日志目录（总量 64 MB、单文件 8 MB）。");}
+        });
+    }
+    private void vector(){
+        lastRead=()->vector();execute("Vector","请先启动飞书并确认模块已加载，最多等待 90 秒。",()->{
             String job="";
-            try{
-                Bundle request=getContentResolver().call(ControlProvider.URI,"logStart",null,null);
-                if(request==null)throw new IOException();job=request.getString("job","");vectorJob=job;
-                if(job.isEmpty())throw new IOException();
-                for(;;){
-                    if(token!=generation.get()||Thread.currentThread().isInterrupted())throw new InterruptedException();
-                    Bundle status=getContentResolver().call(ControlProvider.URI,"logStatus",job,null);
-                    if(status==null)throw new IOException();
-                    String state=status.getString("state","");
-                    if("DONE".equals(state)){value="读取方式：Vector 飞书进程内分析\n\n"+status.getString("report","");break;}
-                    if("FAILED".equals(state))throw new IOException();
-                    if("EXPIRED".equals(state)||"MISSING".equals(state)){
-                        value="Vector 读取超时或任务失效，未生成结论。请确认 Vector 中已启用模块并勾选飞书，更新模块后重启飞书，再重试。";break;
-                    }
-                    Thread.sleep(500);
-                }
-            }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
-            catch(IOException|RuntimeException e){value="Vector 读取未完成，未生成完整结论。请确认模块已加载到飞书主进程、跨进程通信正常且外部 TXT 日志存在。";}
-            finally{if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(job.equals(vectorJob))vectorJob="";}
-            final String done=value;
-            runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;
-                report=done;output.setText(done);setBusy(false);copy.setEnabled(true);});
-        },"vector-log-result");worker.start();
+            try{Bundle request=getContentResolver().call(ControlProvider.URI,"logStart",null,null);if(request==null)throw new IOException();job=request.getString("job","");vectorJob=job;if(job.isEmpty())throw new IOException();
+                for(;;){if(Thread.currentThread().isInterrupted())throw new InterruptedException();Bundle b=getContentResolver().call(ControlProvider.URI,"logStatus",job,null);if(b==null)throw new IOException();
+                    String state=b.getString("state","");if(state.equals("DONE"))return b.getString("report","");
+                    if(state.equals("FAILED"))throw new IOException("飞书进程读取失败，请确认外部日志存在，或缩小日志范围后重试。");
+                    if(state.equals("EXPIRED")||state.equals("MISSING"))throw new IOException("Vector 未在时限内返回。请确认模块已启用且勾选飞书，更新后重启飞书再试。");Thread.sleep(500);}
+            }finally{if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(job.equals(vectorJob))vectorJob="";}
+        });
     }
-    private static String safeError(IOException error) {
-        String s=error.getMessage();
-        if("文件条目过多，请仅导出日志目录".equals(s)||"解压数据超过 64 MB，请仅选择打卡日志".equals(s)
-                ||"单个日志超过 8 MB，请拆分导出".equals(s)||"日志超过 10000 条，请缩小时间范围".equals(s)
-                ||"无法打开所选文件".equals(s))return s;
-        return "文件读取失败或压缩格式不受支持";
+    private void renderRows(){
+        rows.removeAllViews();if(payload==null)return;JSONArray list=payload.optJSONArray("rows");int matches=0,shown=0;
+        for(int i=0;i<list.length();i++){JSONObject r=list.optJSONObject(i);if(r==null||(!filter.equals("ALL")&&!filter.equals(r.optString("status"))))continue;matches++;if(shown>=visible)continue;shown++;
+            boolean issue=r.optString("status").equals("ISSUE"),normal=r.optString("status").equals("NORMAL");
+            int color=issue?LabUi.RED:normal?LabUi.GREEN:LabUi.AMBER;
+            LinearLayout row=ui.card(rows);row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x18245BD8),ui.background(issue?0xFFFFF1F0:normal?0xFFEDF8F1:0xFFFFF8E8,14),ui.background(Color.WHITE,14)));
+            TextView title=ui.section(row,(issue?"异常":normal?"正常":"待确认")+"  ·  "+AttendancePayload.time(r.optLong("at")));title.setTextSize(15);title.setTextColor(color);
+            ui.text(row,AttendancePayload.title(r),15,LabUi.INK);
+            String user=r.optString("user");ui.text(row,(user.isEmpty()?"账号未记录":"账号 "+user)+"   ·   查看详情 ›",12,LabUi.MUTED);
+            row.setClickable(true);row.setFocusable(true);row.setContentDescription(title.getText()+"，"+AttendancePayload.title(r)+"，点击查看详情");row.setOnClickListener(v->textDialog("打卡详情",AttendancePayload.detail(r)));
+        }
+        if(matches==0)ui.text(rows,"此分类暂时没有记录。",14,LabUi.MUTED);
+        more.setVisibility(matches>shown?View.VISIBLE:View.GONE);
+        if(payload.optInt("total")>list.length())ui.text(rows,"当前展示最近 "+list.length()+" 条；概览统计包含全部记录。筛选仅针对展示范围。",12,LabUi.MUTED);
+        if(payload.optInt("malformed")>0)ui.text(rows,payload.optInt("malformed")+" 条日志格式无法识别，结果可能不完整。",12,LabUi.AMBER);
     }
-    private void setBusy(boolean busy){open.setEnabled(!busy);for(Button b:directoryButtons)b.setEnabled(!busy);}
-    @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putString("report",report);}
-    @Override protected void onDestroy(){generation.incrementAndGet();cancelVector();if(worker!=null)worker.interrupt();super.onDestroy();}
+    private void textDialog(String title,String content){
+        TextView text=new TextView(this);text.setText(content);text.setTextColor(LabUi.INK);text.setTextSize(14);text.setTextIsSelectable(true);text.setPadding(ui.dp(20),ui.dp(16),ui.dp(20),ui.dp(16));ScrollView scroll=new ScrollView(this);scroll.addView(text);
+        new AlertDialog.Builder(this).setTitle(title).setView(scroll).setPositiveButton("关闭",null).setNeutralButton("复制内容",(d,w)->{getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(title,content));android.widget.Toast.makeText(this,"已复制",android.widget.Toast.LENGTH_SHORT).show();}).show();
+    }
+    private void busy(boolean value){for(Button b:controls){b.setEnabled(!value);b.setAlpha(value?0.45f:1f);}progress.setVisibility(value?View.VISIBLE:View.GONE);cancel.setVisibility(value?View.VISIBLE:View.GONE);}
+    private void failure(String text){busy(false);payload=null;report="";rows.removeAllViews();more.setVisibility(View.GONE);copy.setEnabled(false);summary.setText("未生成完整结论");retry.setVisibility(View.VISIBLE);ui.message(notice,"error","读取未完成",text);}
+    private void stop(){generation.incrementAndGet();String job=vectorJob;vectorJob="";if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(worker!=null)worker.interrupt();}
+    @Override protected void onDestroy(){stop();super.onDestroy();}
 }

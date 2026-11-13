@@ -14,7 +14,7 @@ public final class VectorLogJobTest {
         job.finish(b,true,"unclaimed",13);check(job.state(b,14).equals("WAITING"));
         job.claim(15);job.cancel(b);job.finish(b,true,"late",16);check(job.state(b,17).equals("MISSING"));
         String c=job.start(20);job.claim(21);job.finish(c,true,"late",90020);check(job.state(c,90020).equals("EXPIRED"));check(job.report(c,90021).isEmpty());
-        String d=job.start(100000);job.claim(100001);job.finish(d,true,new String(new char[48001]),100002);check(job.state(d,100003).equals("FAILED"));
+        String d=job.start(100000);job.claim(100001);job.finish(d,true,new String(new char[160001]),100002);check(job.state(d,100003).equals("FAILED"));
         String e=job.start(100010);job.claim(100011);job.finish(e,false,"raw error",100012);check(job.report(e,100013).isEmpty());
         System.out.println("VectorLogJobTest: "+checks+" checks passed (job lifecycle; no live Vector)");
     }

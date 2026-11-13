@@ -25,7 +25,7 @@ public final class DiagnosticActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Map<String, Probe> probes = new LinkedHashMap<>();
     private LocationManager manager;
-    private TextView report;
+    private TextView report, quickStatus;
     private LabUi ui;
     private boolean running;
     private long startMs, deadlineMs, beforeCount;
@@ -61,20 +61,22 @@ public final class DiagnosticActivity extends Activity {
         super.onCreate(saved);
         manager = getSystemService(LocationManager.class);
         ui = new LabUi(this); LinearLayout body = ui.page();
-        ui.header(body,"定位诊断","GPS / NETWORK / FUSED   ·   0.11");
-        ui.button(body,"返回定位",false,v -> finish());
-        TextView help = new TextView(this);
-        help.setText("分别请求 GPS、network、系统 fused，记录缓存和新回调。只在此页面前台运行，最多 30 秒，不会开启或更改替换。系统 fused 不等于 Google 或高德 SDK 的内部定位。\n\n首次开始时请选择“精确位置 / 仅在使用时允许”。报告可能含真实坐标，复制或发截图前请检查。");
-        help.setPadding(0, 20, 0, 20); body.addView(help);
-        addButton(body, "开始自检（30 秒）", () -> requestStart());
-        addButton(body, "停止自检", () -> stop("已手动停止自检。"));
-        addButton(body, "重新读取当前缓存", () -> { readCaches(false); render(); });
-        addButton(body, "复制诊断报告", () -> {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("定位自检", report.getText()));
-            Toast.makeText(this, "已复制；报告可能含真实坐标", Toast.LENGTH_LONG).show();
+        ui.header(body,"定位诊断","实时回调与缓存检查");
+        ui.nav(body,"诊断",()->finish(),()->startActivity(new android.content.Intent(this,DeviceProfileActivity.class)),()->{});
+        LinearLayout actions=ui.card(body);ui.section(actions,"定位自检");
+        ui.text(actions,"仅在本页前台运行，最多 30 秒。",13,LabUi.MUTED);
+        quickStatus=ui.notice(actions);
+        ui.action(actions,"开始自检","分别检查 GPS、网络与系统融合定位",true,v->requestStart());
+        LinearLayout row=ui.row(actions);
+        ui.compact(row,"停止自检",v->stop("已手动停止自检。"));
+        ui.compact(row,"刷新缓存",v->{readCaches(false);render();});
+        ui.help(actions,"权限与检查说明","首次开始请选择精确位置 / 仅在使用时允许。自检不会更改模拟设置；系统融合定位与应用 SDK 定位分别检查。报告可能包含真实坐标。");
+        LinearLayout detail=ui.fold(body,"完整诊断报告");
+        addButton(detail,"复制报告",()->{
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("定位自检",report.getText()));
+            Toast.makeText(this,"已复制诊断报告",Toast.LENGTH_SHORT).show();
         });
-        report = new TextView(this); report.setTypeface(Typeface.MONOSPACE); report.setTextSize(14);
-        report.setTextIsSelectable(true); report.setPadding(0, 20, 0, 24); body.addView(report);
+        report=ui.text(detail,"",13,LabUi.INK);report.setTypeface(Typeface.MONOSPACE);report.setTextIsSelectable(true);
         render();
     }
     private void addButton(LinearLayout body, String label, Runnable action) {
@@ -169,7 +171,7 @@ public final class DiagnosticActivity extends Activity {
     }
     private void render() {
         if (report == null) return;
-        StringBuilder out = new StringBuilder("定位实验室 0.11 诊断\n");
+        StringBuilder out = new StringBuilder("定位实验室 · 定位诊断\n");
         out.append(phase).append('\n');
         if (running) out.append("剩余约 ").append(Math.max(0, (deadlineMs - SystemClock.elapsedRealtime()) / 1000)).append(" 秒\n");
         out.append("权限: ").append(fine() ? "精确位置" : coarse() ? "仅大致位置（系统可能模糊坐标，不能精确判断）" : "未授权").append('\n');
@@ -208,6 +210,9 @@ public final class DiagnosticActivity extends Activity {
         }
         out.append("\n判断依据：比较开始快照、当前/结束时重读缓存及本次新回调，不能把开始快照当成一直未更新的缓存。缓存变化不代表所有 App 的独立缓存都会更新。此自检不覆盖高德内部网络定位。\n");
         report.setText(out.toString());
+        StringBuilder overview=new StringBuilder(phase);
+        for(Probe probe:probes.values())overview.append("\n").append(probe.requested).append(" · ").append(probe.state);
+        ui.message(quickStatus,"info",running?"自检进行中":"自检状态",overview.toString());
     }
     @Override protected void onStop() {
         super.onStop();

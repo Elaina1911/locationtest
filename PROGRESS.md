@@ -169,3 +169,7 @@ APK：K70-LocationLab-0.12.1-alpha.apk；versionCode 15；最低/目标 API 36�
 ## 0.12.10-alpha：Root 外部日志读取
 
 新增独立 Root 入口，通过 su/app_process helper 只读流式返回当前 Android 用户的飞书外部 TXT；用户目录固定，不扫描 /data/data。保留系统目录授权。设置 90 秒超时、取消、32 层/10000 项/64 MB 总量/8 MB 单文件限制；不接受截断帧或非零退出。Root 协议 16 项检查通过（包括附件 A 465 记录、2 风险、22 打卡事件），Android 36 编译及原密钥 v3 签名通过；Root 手机授权和 app_process 环境未验证。
+
+## 0.12.11-alpha：Vector 宿主内日志分析
+
+新增显式 Vector 入口，通过受调用 UID 校验的 Provider 单次任务交由飞书主进程后台线程扫描自身外部 TXT，复用本地解析与脱敏报告，仅返回报告。无需 su；保留 Root/SAF。任务随机令牌、单次认领、90 秒过期、取消与替换拒绝旧结果；不自动扫描。报告逻辑抽出共享类。18 项状态流程、5 项报告/附件检查及 410 项既有 JVM 回归通过；Android 36 编译、原密钥 v3 签名通过。Vector/ART/实际 IPC 与宿主文件读取仍未真机验证。

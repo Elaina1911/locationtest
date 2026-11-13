@@ -18,6 +18,7 @@ public final class ControlProvider extends ContentProvider {
     static final Uri URI = Uri.parse("content://" + AUTHORITY);
     static final String PREFS = "control";
     private SharedPreferences prefs;
+    private final VectorLogJob logJob=new VectorLogJob();
     private static volatile Bundle status = new Bundle();
     private static final Map<String, String> appStats = new LinkedHashMap<>();
     private static final Map<String, Long> appHeartbeatTimes = new LinkedHashMap<>();
@@ -38,6 +39,21 @@ public final class ControlProvider extends ContentProvider {
         }
     }
     @Override public Bundle call(String method, String arg, Bundle extras) {
+        if("logStart".equals(method)||"logStatus".equals(method)||"logCancel".equals(method)){
+            if(Binder.getCallingUid()!=Process.myUid())throw new SecurityException("Control app only");
+            Bundle out=new Bundle();long now=SystemClock.elapsedRealtime();
+            if("logStart".equals(method))out.putString("job",logJob.start(now));
+            else if("logCancel".equals(method))logJob.cancel(arg);
+            else{out.putString("state",logJob.state(arg,now));out.putString("report",logJob.report(arg,now));}
+            return out;
+        }
+        if("logClaim".equals(method)||"logComplete".equals(method)){
+            if(!"com.ss.android.lark".equals(arg))throw new SecurityException("Feishu only");authorizeApp(arg);
+            Bundle out=new Bundle();long now=SystemClock.elapsedRealtime();
+            if("logClaim".equals(method))out.putString("job",logJob.claim(now));
+            else if(extras!=null)logJob.finish(extras.getString("job",""),extras.getBoolean("ok"),extras.getString("report",""),now);
+            return out;
+        }
         if ("deviceConfig".equals(method) || "deviceHeartbeat".equals(method) || "deviceProbe".equals(method)) {
             try { authorizeApp(arg); } catch (SecurityException denied) { deviceDenied=method+": UID/package 校验未通过";deviceDeniedAt=SystemClock.elapsedRealtime();throw denied; }
             if (!"com.ss.android.lark".equals(arg)) throw new SecurityException("Device metadata is Feishu scoped");

@@ -285,6 +285,7 @@ final class DeviceProfileHook {
             @Override public void run() {
                 try {
                     Context current=pollingContext;readConfig(current);
+                    VectorLogBridge.poll(current);
                     Bundle stats = new Bundle(); stats.putString("process", Application.getProcessName());
                     attendanceTrace.append(stats);
                     systemInfo.append(stats);

@@ -23,6 +23,7 @@ public final class LocalRiskActivity extends Activity {
     private static final int OPEN_LOGS=410, OPEN_DIRECTORY=411;
     private Uri directory;
     private Thread worker;
+    private volatile String vectorJob="";
     private final List<Button> directoryButtons=new ArrayList<>();
     private final AtomicInteger generation=new AtomicInteger();
     private LabUi ui;
@@ -40,6 +41,8 @@ public final class LocalRiskActivity extends Activity {
         ui.text(help,"Android 11 及以上通常禁止普通应用读取其他应用的 Android/data 目录。可尝试系统目录授权；部分系统不开放此目录时，先将日志复制到 Download 下再选择。读取失败不代表没有异常。",14,LabUi.MUTED);
         directoryButtons.add(ui.button(help,"检查并读取飞书外部日志目录",false,v->scanDirectory(1)));
         ui.text(help,"Root 设备可使用下方独立入口，点击后向 Root 管理器申请授权，只读扫描当前 Android 用户的飞书外部 TXT 日志。",14,LabUi.MUTED);
+        directoryButtons.add(ui.button(help,"Vector 读取飞书日志",true,v->readViaVector()));
+        ui.text(help,"Vector 入口需要模块已勾选飞书并重启飞书；请让飞书主进程保持运行。由飞书进程读取自身日志，只返回脱敏分析报告。",14,LabUi.MUTED);
         directoryButtons.add(ui.button(help,"Root 读取飞书日志",true,v->scanDirectory(2)));
         directoryButtons.add(ui.button(help,"选择日志目录（系统授权）",true,v->{
             Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -53,7 +56,7 @@ public final class LocalRiskActivity extends Activity {
         String saved=getPreferences(MODE_PRIVATE).getString("logTree",null);
         if(saved!=null)directory=Uri.parse(saved);
         open=ui.button(help,"选择日志 TXT / ZIP",true,v->choose());
-        ui.button(help,"清除分析结果",false,v->{generation.incrementAndGet();if(worker!=null)worker.interrupt();setBusy(false);report="";output.setText("尚未导入日志。");copy.setEnabled(false);});
+        ui.button(help,"清除分析结果",false,v->{generation.incrementAndGet();cancelVector();if(worker!=null)worker.interrupt();setBusy(false);report="";output.setText("尚未导入日志。");copy.setEnabled(false);});
         LinearLayout coverage=ui.card(page); ui.section(coverage,"型号读取覆盖");
         ui.text(coverage,"设备信息采集页的型号来自 getSystemInfoSync()，并可能被 JS 缓存。本版新增 Legacy/OpenAPI 两套同步与异步入口的共同返回点适配，实际命中请看设备页的分项状态。重开采集页复测缓存；服务端绑定设备名称是另一来源。",14,LabUi.MUTED);
         LinearLayout result=ui.card(page); ui.section(result,"分析结果");
@@ -97,7 +100,7 @@ public final class LocalRiskActivity extends Activity {
                         reader.add(in,a=='P'&&b=='K');
                     }
                 }
-                value=format(reader.analyze());
+                value=LocalRiskReport.format(reader.analyze());
             } catch(IOException error){value="分析未完成："+safeError(error)+"\n没有生成完整结论，请重新选择日志。";}
               catch(RuntimeException error){value="分析未完成：文件内容无法处理。没有生成完整结论。";}
             final String done=value;
@@ -113,7 +116,7 @@ public final class LocalRiskActivity extends Activity {
             String value;
             try{
                 LocalLogDirectory scanner=new LocalLogDirectory();
-                value=format(mode==2?RootLogReader.read(this):mode==1?scanner.readFeishu():scanner.read(getContentResolver(),selected));
+                value=LocalRiskReport.format(mode==2?RootLogReader.read(this):mode==1?scanner.readFeishu():scanner.read(getContentResolver(),selected));
             }catch(IOException|RuntimeException e){
                 value=mode==2?"Root 读取未完成，未生成分析结论。请检查 su 是否可用、是否已授权，以及飞书外部日志是否存在。授权等待/扫描最多 90 秒；日志变动、限额或权限错误也会中止读取。":mode==1?"无法完整读取飞书外部目录，未生成分析结论。普通权限通常不能访问 Android/data/com.ss.android.lark。请先将打卡日志复制到 Download 下的独立目录，再选择该目录。"
                     :"目录分析未完成，未生成完整结论。请检查目录授权是否仍有效，并仅选择打卡日志目录（最多 10000 项、32 层、64 MB，单个 TXT 8 MB）。";
@@ -123,6 +126,40 @@ public final class LocalRiskActivity extends Activity {
                 report=done;output.setText(done);setBusy(false);copy.setEnabled(true);});
         },"local-log-directory");worker.start();
     }
+    private void cancelVector(){
+        String job=vectorJob;vectorJob="";
+        if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}
+    }
+    private void readViaVector(){
+        final int token=generation.incrementAndGet();report="";copy.setEnabled(false);setBusy(true);
+        output.setText("等待 Vector 飞书进程读取日志…请保持飞书已运行。");
+        worker=new Thread(()->{
+            String value;
+            String job="";
+            try{
+                Bundle request=getContentResolver().call(ControlProvider.URI,"logStart",null,null);
+                if(request==null)throw new IOException();job=request.getString("job","");vectorJob=job;
+                if(job.isEmpty())throw new IOException();
+                for(;;){
+                    if(token!=generation.get()||Thread.currentThread().isInterrupted())throw new InterruptedException();
+                    Bundle status=getContentResolver().call(ControlProvider.URI,"logStatus",job,null);
+                    if(status==null)throw new IOException();
+                    String state=status.getString("state","");
+                    if("DONE".equals(state)){value="读取方式：Vector 飞书进程内分析\n\n"+status.getString("report","");break;}
+                    if("FAILED".equals(state))throw new IOException();
+                    if("EXPIRED".equals(state)||"MISSING".equals(state)){
+                        value="Vector 读取超时或任务失效，未生成结论。请确认 Vector 中已启用模块并勾选飞书，更新模块后重启飞书，再重试。";break;
+                    }
+                    Thread.sleep(500);
+                }
+            }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
+            catch(IOException|RuntimeException e){value="Vector 读取未完成，未生成完整结论。请确认模块已加载到飞书主进程、跨进程通信正常且外部 TXT 日志存在。";}
+            finally{if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(job.equals(vectorJob))vectorJob="";}
+            final String done=value;
+            runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;
+                report=done;output.setText(done);setBusy(false);copy.setEnabled(true);});
+        },"vector-log-result");worker.start();
+    }
     private static String safeError(IOException error) {
         String s=error.getMessage();
         if("文件条目过多，请仅导出日志目录".equals(s)||"解压数据超过 64 MB，请仅选择打卡日志".equals(s)
@@ -131,49 +168,6 @@ public final class LocalRiskActivity extends Activity {
         return "文件读取失败或压缩格式不受支持";
     }
     private void setBusy(boolean busy){open.setEnabled(!busy);for(Button b:directoryButtons)b.setEnabled(!busy);}
-    private static String time(long at){return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA).format(new Date(at));}
-    private static String format(LocalRiskLogReader.Analysis a) {
-        StringBuilder out=new StringBuilder("本地风险分析\n");
-        out.append("日志文件：").append(a.files).append("；有效记录：").append(a.records)
-                .append("\n去重：").append(a.duplicates).append("；格式不符：").append(a.malformed)
-                .append("；未关联或无法解释：").append(a.unassociated).append("\n\n");
-        if(a.records==0)return out.append("数据不足：没有可分析的打卡日志。请选择日志目录的导出文件。\n没有数据不代表没有风险。").toString();
-        int starts=0,successes=0,failures=0;
-        for(LocalRiskLogReader.PunchEvent p:a.punches){if("punch_start".equals(p.event))starts++;else if("punch_success".equals(p.event))successes++;else failures++;}
-        out.append("打卡事件：开始 ").append(starts).append("；成功 ").append(successes).append("；失败 ").append(failures)
-                .append("\n按去重后的事件计数，不等同于独立打卡次数；缺少后续记录不能推断最终结果。\n\n最近打卡状态\n");
-        for(int i=a.punches.size()-1, count=0;i>=0&&count<30;i--,count++){
-            LocalRiskLogReader.PunchEvent p=a.punches.get(i);
-            out.append(time(p.at)).append(" · ").append("punch_start".equals(p.event)?"开始打卡（结果待后续记录）":"punch_success".equals(p.event)?"打卡成功":"打卡失败");
-            if("punch_fail".equals(p.event)){
-                String stage="field_check".equals(p.stage)?"外勤检查":"punch_status_check".equals(p.stage)?"打卡状态检查":"server_clock_in".equals(p.stage)?"服务端打卡阶段":"未识别阶段";
-                out.append(" · ").append(stage);
-                if(p.code!=null)out.append(" · 日志代码 ").append(p.code);
-            }
-            out.append("\n");
-        }
-        if(a.punches.isEmpty())out.append("未见明确打卡开始/成功/失败事件。\n");
-        out.append("代码 20006 可能由客户端风险分支写入，不能单独当作服务端原始错误码。\n\n");
-        out.append(a.report.summary()).append("\n\n服务端风险回包（按已核对的枚举解释）\n");
-        int shown=0;
-        for(int i=a.report.risks.size()-1;i>=0;i--){
-            LocalRiskPolicy.ServerRisk r=a.report.risks.get(i);if(r.result==0)continue;
-            if(shown++==30){out.append("其余回包未展开。\n");break;}
-            out.append(time(r.at)).append(" · ").append(LocalRiskPolicy.reasonName(r.reason))
-                    .append(" · ").append(LocalRiskPolicy.resultName(r.result)).append("\n");
-        }
-        if(shown==0)out.append("导入范围内未见明确风险回包。\n");
-        out.append("\n本地关联线索（24 小时窗口）\n");shown=0;
-        for(LocalRiskPolicy.Finding f:a.report.findings){
-            if(shown++==30){out.append("其余线索未展开。\n");break;}
-            out.append(time(f.at)).append(" · ").append(f.label).append("：");
-            if("SHARED_DEVICE".equals(f.kind))out.append("观察到 ").append(f.distinct).append(" 个账号的提交/成功记录");
-            else out.append("观察到 ").append(f.distinct).append(" 个设备；未核对允许绑定上限");
-            out.append("\n");
-        }
-        if(shown==0)out.append("导入范围内未发现关联线索，也可能是身份或历史记录不足。\n");
-        return out.append("\n时间按设备本地时区显示。设备/账号仅用导入批次别名；不含原始标识、姓名、坐标或令牌。\n正式风险仍以服务端规则与记录为准。").toString();
-    }
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);state.putString("report",report);}
-    @Override protected void onDestroy(){generation.incrementAndGet();if(worker!=null)worker.interrupt();super.onDestroy();}
+    @Override protected void onDestroy(){generation.incrementAndGet();cancelVector();if(worker!=null)worker.interrupt();super.onDestroy();}
 }

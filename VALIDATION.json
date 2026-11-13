@@ -1,20 +1,16 @@
 {
-  "version": "0.12.10-alpha",
-  "version_code": 24,
-  "previous_validation": "docs/VALIDATION-0.12.9.json",
+  "version": "0.12.11-alpha",
+  "version_code": 25,
+  "previous_validation": "docs/VALIDATION-0.12.10.json",
   "android_sdk_compile": true,
   "signature": "v3; original key",
-  "root_protocol_checks": 16,
-  "root_protocol_real_archive": {
-    "records": 465,
-    "risk_responses": 2,
-    "punch_events": 22
-  },
-  "previous_unchanged_jvm_checks": 447,
-  "apk_sha256": "909faa47a01f340b0c1e84af2fbec29717c8cddea5b83a0ccb350a63c73a4001",
-  "apk_bytes": 193625,
-  "live_root_su_app_process_tested": false,
-  "device_directory_and_picker_tested": false,
-  "read_scope": "Current Android user Feishu external TXT only; no /data/data; no file mutations",
-  "root_request": "Explicit button only; su -c app_process; 90 second deadline"
+  "existing_jvm_checks_rerun": 410,
+  "vector_job_checks": 18,
+  "report_checks": 5,
+  "real_archive_report": "465 records; starts 11, success 3, fail 8; two risk responses",
+  "apk_sha256": "d2ce05de2452a55dbcd08b66356f5ba51cf9ee7e361e5e988f619de0d2d8c592",
+  "apk_bytes": 197721,
+  "live_vector_ipc_and_host_scan_tested": false,
+  "scope": "Explicit control-app task; Feishu main process reads own external TXT and returns redacted report only",
+  "raw_logs_persisted_or_sent": false
 }

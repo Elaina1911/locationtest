@@ -1,0 +1,83 @@
+{
+  "version": "0.12.8-alpha",
+  "version_code": 22,
+  "status": "source-only: offline local risk analysis implemented; Android SDK compilation, original-key signing and device validation pending",
+  "previous_validation": "docs/VALIDATION-0.12.7.json",
+  "jvm_policy_regression": {
+    "groups": 20,
+    "checks": 350,
+    "passed": true
+  },
+  "log_import_tests": {
+    "checks": 31,
+    "passed": true,
+    "json_dependency": "JSON-java 20240303 (JVM only; Android uses system org.json)",
+    "real_archives": [
+      {
+        "records": 465,
+        "risk_responses": 2,
+        "linked_observations": 6,
+        "local_findings": 0
+      },
+      {
+        "records": 14,
+        "risk_responses": 0,
+        "linked_observations": 0,
+        "local_findings": 0
+      }
+    ]
+  },
+  "unique_current_jvm_checks": 381,
+  "android_compile": {
+    "passed": false,
+    "attempted": false,
+    "reason": "Android SDK unavailable; JVM tests do not verify Android UI or platform org.json compatibility"
+  },
+  "apk": {
+    "built": false,
+    "signed": false,
+    "original_signing_file_available": false,
+    "replacement_key_generated": false,
+    "device_runtime_tested": false
+  },
+  "local_analysis": {
+    "mode": "explicit TXT/ZIP import",
+    "realtime_manual_miniapp_observation": false,
+    "network_calls_added": false,
+    "host_data_modified": false,
+    "raw_logs_persisted": false,
+    "raw_identifiers_exported": false,
+    "per_import_salted_identity_digests": true,
+    "tenant_isolation": true,
+    "window_ms": 86400000,
+    "server_rule_equivalence_claimed": false,
+    "no_findings_means_safe": false,
+    "uncompressed_budget_bytes": 67108864,
+    "text_budget_bytes": 8388608,
+    "max_records": 10000,
+    "max_zip_entries": 10000,
+    "max_record_chars": 262144,
+    "max_json_depth": 48
+  },
+  "system_info_model": {
+    "user_confirmed_page": "device info collector",
+    "source": "miniapp common.js module 77 -> getSystemInfoSync() with JS memory cache",
+    "existing_hook_covers_system_info_sync": false,
+    "fixed": false,
+    "ui_coverage_notice_added": true
+  },
+  "compatibility": {
+    "feishu_version_whitelist_added": false,
+    "existing_hooks_changed": false,
+    "android_min_sdk_unchanged": 36
+  },
+  "new_core_java_compile": {
+    "source": 8,
+    "target": 8,
+    "passed": true,
+    "classfile_major": 52,
+    "platform": "JDK 21 APIs; not Android SDK",
+    "release_8_api_crosscheck": false,
+    "note": "Trimmed JDK lacks release-8 ct.sym; source/target syntax and bytecode check only"
+  }
+}

@@ -1,89 +1,83 @@
 {
-  "version": "0.12.7-alpha",
-  "status": "read-only native attendance config/request/response tracing added; original-key signed APK verified; device and backend validation pending",
-  "jvm_checks": {
-    "groups": 19,
-    "checks": 323,
-    "passed": true,
-    "scope": "existing 283 plus 40 trace route, privacy, type and bounded-export checks"
-  },
-  "java_compile": {
-    "platform": 36,
-    "xposed_compile_api": 82,
-    "compiler": "OpenJDK 21.0.13 javac",
-    "source": 8,
-    "target": 8,
-    "application_classes": 80,
-    "classfile_major": 52,
+  "version": "0.12.8-alpha",
+  "version_code": 22,
+  "status": "source-only: offline local risk analysis implemented; Android SDK compilation, original-key signing and device validation pending",
+  "previous_validation": "docs/VALIDATION-0.12.7.json",
+  "jvm_policy_regression": {
+    "groups": 20,
+    "checks": 350,
     "passed": true
   },
-  "unsigned_apk": {
-    "bytes": 165568,
-    "sha256": "e348d325696c2c0a245c081b94c17ba9ecc647c2bd87a738cd7e89894ae55f62",
-    "dex_present": true,
-    "installable_delivery": false
+  "log_import_tests": {
+    "checks": 31,
+    "passed": true,
+    "json_dependency": "JSON-java 20240303 (JVM only; Android uses system org.json)",
+    "real_archives": [
+      {
+        "records": 465,
+        "risk_responses": 2,
+        "linked_observations": 6,
+        "local_findings": 0
+      },
+      {
+        "records": 14,
+        "risk_responses": 0,
+        "linked_observations": 0,
+        "local_findings": 0
+      }
+    ]
   },
-  "signing": {
-    "original_keystore_available": true,
-    "alias": "locationlab",
-    "replacement_key_generated": false,
-    "certificate_matches_uploaded_keystore": true,
-    "certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277"
+  "unique_current_jvm_checks": 381,
+  "android_compile": {
+    "passed": false,
+    "attempted": false,
+    "reason": "Android SDK unavailable; JVM tests do not verify Android UI or platform org.json compatibility"
   },
-  "profile": {
-    "public_fields": 26,
-    "source": "current attached device-info-collector/1 report",
-    "collector_android_id_included": false,
-    "feishu_android_id_available": false
-  },
-  "one_click": {
-    "config_commit": "single SharedPreferences.Editor commit",
-    "shared_revision_and_timestamps": true,
-    "duration_ms": 1800000,
-    "android_id_override": false,
-    "ui_runtime_tested": false
-  },
-  "previous_validation": "docs/VALIDATION-0.12.6.json",
   "apk": {
-    "filename": "K70-LocationLab-0.12.7-alpha.apk",
-    "bytes": 173145,
-    "sha256": "8d812208f4709cb6be54e3487edf0f5b7a06e5c2a6c509921aea02404c6ea91a",
-    "version_code": 21,
-    "min_sdk": 36,
-    "target_sdk": 36,
-    "signature_verified": true,
-    "alignment_verified": true,
-    "signing_scheme": "v3",
-    "device_runtime_tested": false,
-    "fixture_or_xposed_api_definitions_packaged": false
+    "built": false,
+    "signed": false,
+    "original_signing_file_available": false,
+    "replacement_key_generated": false,
+    "device_runtime_tested": false
+  },
+  "local_analysis": {
+    "mode": "explicit TXT/ZIP import",
+    "realtime_manual_miniapp_observation": false,
+    "network_calls_added": false,
+    "host_data_modified": false,
+    "raw_logs_persisted": false,
+    "raw_identifiers_exported": false,
+    "per_import_salted_identity_digests": true,
+    "tenant_isolation": true,
+    "window_ms": 86400000,
+    "server_rule_equivalence_claimed": false,
+    "no_findings_means_safe": false,
+    "uncompressed_budget_bytes": 67108864,
+    "text_budget_bytes": 8388608,
+    "max_records": 10000,
+    "max_zip_entries": 10000,
+    "max_record_chars": 262144,
+    "max_json_depth": 48
+  },
+  "system_info_model": {
+    "user_confirmed_page": "device info collector",
+    "source": "miniapp common.js module 77 -> getSystemInfoSync() with JS memory cache",
+    "existing_hook_covers_system_info_sync": false,
+    "fixed": false,
+    "ui_coverage_notice_added": true
   },
   "compatibility": {
-    "feishu_version_whitelist": false,
-    "version_metadata_failure_blocks_adapters": false,
-    "class_method_field_validation_retained": true,
-    "rom_original_value_match_required": true,
-    "user_report": "8.6.9 reported working by user; not independent runtime verification",
-    "all_versions_verified": false
+    "feishu_version_whitelist_added": false,
+    "existing_hooks_changed": false,
+    "android_min_sdk_unchanged": 36
   },
-  "observer_fixture_integration": {
-    "groups": 1,
-    "checks": 36,
+  "new_core_java_compile": {
+    "source": 8,
+    "target": 8,
     "passed": true,
-    "scope": "authored Android/Xposed/host fixtures and org.json JVM library; original arguments/results/exceptions, request matching, conflict/null/budget/size limits and redaction; no ART or live server execution"
-  },
-  "combined_checks": 359,
-  "attendance_trace": {
-    "version": 1,
-    "observational_only": true,
-    "routes": [
-      "/attendance/v2/clock_in/get_top_speed_clock_in_config",
-      "/attendance/v2/clock_in/top_speed_clock_in"
-    ],
-    "max_events_per_process": 24,
-    "raw_body_headers_ids_coordinates_exported": false,
-    "local_correlation_only": true,
-    "manual_miniapp_network_coverage_claimed": false,
-    "buddy_to_need_risk_mapping_proven": false,
-    "backend_rule_implementation_obtained": false
+    "classfile_major": 52,
+    "platform": "JDK 21 APIs; not Android SDK",
+    "release_8_api_crosscheck": false,
+    "note": "Trimmed JDK lacks release-8 ct.sym; source/target syntax and bytecode check only"
   }
 }

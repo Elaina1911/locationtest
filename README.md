@@ -1,5 +1,14 @@
 # 0.12.4-alpha：当前设置的 ID 交付自动核验
 
+## 0.12.8 源码更新：本地风险分析（尚未打包）
+
+新增“设备与检查 → 本地风险分析”：导入 TXT/ZIP 后区分服务端风险回包和本地账号/设备关联线索。只做离线分析，不屏蔽上报、不修改打卡数据，也不能保证预测下一次正式打卡结果。
+
+设备信息采集页仍可读到真实型号的问题已定位为 `getSystemInfoSync()` 分支未覆盖，当前未修复。页面新增覆盖范围说明。
+
+本次完成 381 项 JVM 检查（含两份附件回归）；尚未完成 Android SDK 编译、原签名打包和真机验证。新功能不在此前的 0.12.7 APK 中。详见 [使用说明与限制](docs/LOCAL-RISK-ANALYSIS.md)。
+
+
 新增当前设置标识、交付前字段是否匹配目标、原回调是否正常完成的独立观测。目标和设置标识在响应处理前一起固定，配置在回调中变化时不会把历史响应误当成本次成功。保持原异常透传；诊断不包含原始 ID 或目标值。
 
 连接诊断还增加定位租期、时钟、系统重启、输入有效性、配置确认和后端 ARMED 状态检查。一次导出即可区分“尚无本次响应”“字段未匹配”“原回调失败”和“字段匹配且回调正常完成”。最后一项仍不是小程序业务请求或服务器接受的证明。
@@ -356,4 +365,3 @@ bash build.sh
 
 Leaflet 1.9.4（BSD-2-Clause）：https://github.com/Leaflet/Leaflet/tree/v1.9.4 。许可证随 assets/leaflet/LICENSE 分发。
 底图数据 © OpenStreetMap contributors：https://www.openstreetmap.org/copyright 。使用条款：https://operations.osmfoundation.org/policies/tiles/ 。地图不提供瓦片预取或批量下载。
-

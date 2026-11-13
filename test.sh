@@ -21,7 +21,8 @@ mkdir -p build/test
     app/src/main/java/dev/pengdeng/locationlab/MiniappIdPreset.java tests/MiniappIdPresetTest.java \
     app/src/main/java/dev/pengdeng/locationlab/DeviceCompatibilityPolicy.java tests/DeviceCompatibilityPolicyTest.java \
     app/src/main/java/dev/pengdeng/locationlab/ConnectionCheckPolicy.java tests/DeliveryObservationTest.java \
-    app/src/main/java/dev/pengdeng/locationlab/AttendanceTracePolicy.java tests/AttendanceTracePolicyTest.java
+    app/src/main/java/dev/pengdeng/locationlab/AttendanceTracePolicy.java tests/AttendanceTracePolicyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/LocalRiskPolicy.java tests/LocalRiskPolicyTest.java
 java -cp build/test SessionPolicyTest
 java -cp build/test DiagnosticPolicyTest
 java -cp build/test CoordinateTransformTest
@@ -42,3 +43,4 @@ java -cp build/test MiniappIdPresetTest
 java -cp build/test DeviceCompatibilityPolicyTest
 java -cp build/test DeliveryObservationTest
 java -cp build/test AttendanceTracePolicyTest
+java -cp build/test LocalRiskPolicyTest

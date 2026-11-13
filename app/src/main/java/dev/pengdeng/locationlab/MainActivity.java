@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
         selectedId=prefs.getString("activeSnapshotId","");selectedName=prefs.getString("activeLocationName","手动坐标");
         if(state!=null){ selectedId=state.getString("selectedId",selectedId);selectedName=state.getString("selectedName",selectedName);pendingRevision=state.getString("pendingRevision","");pendingAction=state.getString("pendingAction","");pendingAt=state.getLong("pendingAt"); }
         selectedReplay=state==null?prefs.getString("snapshotReplay",""):state.getString("selectedReplay","");
-        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.12.7 · 一键测试配置");
+        LinearLayout page=ui.page();ui.header(page,"定位模拟","0.12.8 · 本地风险分析");
         ui.nav(page,"定位",()->{},()->startActivity(new Intent(this,DeviceProfileActivity.class)),()->startActivity(new Intent(this,DiagnosticActivity.class)));
         LinearLayout status=ui.card(page);stateTitle=ui.section(status,"正在检查连接");stateNote=ui.text(status,"",14,LabUi.MUTED);
         feedback=ui.notice(status);feedback.setVisibility(View.GONE);
@@ -67,6 +67,7 @@ public final class MainActivity extends Activity {
         TextWatcher watcher=new TextWatcher(){ @Override public void beforeTextChanged(CharSequence s,int a,int c,int f){} @Override public void onTextChanged(CharSequence s,int a,int b,int c){ if(!programmatic){selectedId="";selectedName="手动坐标";selectedReplay="";renderTarget();}} @Override public void afterTextChanged(Editable e){} };
         latitude.addTextChangedListener(watcher);longitude.addTextChangedListener(watcher);accuracy.addTextChangedListener(watcher);
         LinearLayout options=ui.card(page);ui.section(options,"设备与检查");
+        ui.action(options,"本地风险分析","导入打卡日志，区分已确认风险与本地关联线索",false,v->startActivity(new Intent(this,LocalRiskActivity.class)));
         ui.action(options,"飞书设备信息","管理原机档案，单独开启型号和名称等基础参数模拟",false,v->startActivity(new Intent(this,DeviceProfileActivity.class)));
         compatibility=new CheckBox(this);compatibility.setText("高德 / 飞书定位兼容");compatibility.setTextColor(LabUi.INK);compatibility.setChecked(prefs.getBoolean("appCompat",true));
         compatibility.setOnCheckedChangeListener((b,on)->{ if(programmatic)return;if(prefs.edit().putBoolean("appCompat",on).commit())notice("success",on?"应用定位兼容已打开":"应用定位兼容已关闭","此选项不负责启动或停止系统定位模拟。");else notice("error","设置保存失败","请重试。"); });options.addView(compatibility);
@@ -148,4 +149,3 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(tick);handler.post(tick);}
     @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
 }
-

@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class DeviceProfileActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private TextView runtime, stateTitle, stateNote, feedback, connectionSummary, miniappStatus, androidIdStatus, oneClickLocationStatus;
+    private TextView runtime, stateTitle, stateNote, feedback, connectionSummary, miniappStatus, androidIdStatus, oneClickLocationStatus, systemInfoCoverage;
     private String pendingReport;
     private String lastMessage="", pendingRevision="", pendingAction="";
     private long pendingAt;
@@ -76,6 +76,8 @@ public final class DeviceProfileActivity extends Activity {
             else toast("停止配置保存失败");
         });
         runtime = ui.text(simulation, "正在检查接口状态…", 12, LabUi.MUTED); runtime.setTextIsSelectable(true);runtime.setVisibility(android.view.View.GONE);
+        systemInfoCoverage=ui.text(simulation,"正在检查小程序系统信息接口…",14,LabUi.INK);
+        ui.text(simulation,"系统信息覆盖型号、品牌、系统版本和语言；屏幕布局与运行能力保留原值。分项匹配表示至少一个进程已有调用证据，不代表所有进程或 JS 缓存均已刷新。请重开采集页复测。服务端绑定名称另行显示。",13,LabUi.MUTED);
         ui.action(simulation,"打开飞书应用设置","需要重启旧进程时，在系统页面按“强行停止”，再重新打开飞书",false,v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:com.ss.android.lark")));}catch(RuntimeException e){toast("无法打开应用设置，请手动进入系统设置。");}});
         ui.button(simulation,"显示 / 隐藏技术详情",false,v->runtime.setVisibility(runtime.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
         LinearLayout androidIdentity=ui.card(page);ui.section(androidIdentity,"飞书 Android ID 测试");
@@ -200,6 +202,7 @@ public final class DeviceProfileActivity extends Activity {
         if(!MiniappDeviceIdProxy.valid(target)){toast("小程序 ID 格式无效");return false;}
         try {
             Bundle b=getContentResolver().call(ControlProvider.URI,"status",null,null);
+            updateSystemInfoCoverage(b);
             long age=b==null?-1:SystemClock.elapsedRealtime()-b.getLong("heartbeat",-100000);
             if(b==null||b.getInt("backendVersion")<12||age<0||age>=8000
                     ||!("OBSERVE".equals(b.getString("state"))||"ARMED".equals(b.getString("state")))) {
@@ -272,6 +275,26 @@ public final class DeviceProfileActivity extends Activity {
         }
     }
     private void toast(String text) { lastMessage=text;if(feedback!=null)ui.message(feedback,text.contains("失败")?"error":"info","操作结果",text); }
+    private void updateSystemInfoCoverage(Bundle b){
+        if(systemInfoCoverage==null)return;
+        StringBuilder out=new StringBuilder("小程序系统信息分项\n");
+        String revision=prefs.getString("deviceRevision","");
+        java.util.ArrayList<Bundle> processes=b==null?null:b.getParcelableArrayList("deviceProcesses",Bundle.class);
+        for(String prefix:new String[]{"systemLegacy","systemOpen"}){
+            int hooks=0;long reads=0,writes=0,errors=0;boolean match=false;
+            if(processes!=null)for(Bundle p:processes){
+                long age=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(age<0||age>=8000)continue;
+                hooks+=p.getInt(prefix+"Hooks");reads+=p.getLong(prefix+"Reads");writes+=p.getLong(prefix+"Writes");errors+=p.getLong(prefix+"Errors");
+                if(prefs.getBoolean("deviceEnabled",false)&&p.getBoolean("active")&&!revision.isEmpty()
+                        &&revision.equals(p.getString("appliedRevision",""))&&revision.equals(p.getString(prefix+"Revision",""))
+                        &&p.getBoolean(prefix+"Matched"))match=true;
+            }
+            out.append("systemLegacy".equals(prefix)?"Legacy 同步/异步：":"OpenAPI 同步/异步：")
+                    .append(MiniappSystemInfoPolicy.coverage(hooks,reads,match)).append("\n累计调用 ")
+                    .append(reads).append(" · 返回替换 ").append(writes).append(" · 适配异常 ").append(errors).append("\n");
+        }
+        systemInfoCoverage.setText(out.toString());
+    }
     private void updateStatus() {
         try {
             Bundle b=getContentResolver().call(ControlProvider.URI,"status",null,null);
@@ -295,7 +318,7 @@ public final class DeviceProfileActivity extends Activity {
             boolean active=false,processed=false,fault=false,old=false,allOff=true;int seen=0,confirmed=0,totalHooks=0;String lastError="";
             if(processes!=null)for(Bundle p:processes){long a=SystemClock.elapsedRealtime()-p.getLong("heartbeat");if(a<0||a>=8000)continue;seen++;totalHooks+=p.getInt("hooks");
                 for(String key:new String[]{"configError","heartbeatError"})if(!p.getString(key,"").isEmpty())lastError=p.getString(key);
-                if(p.getInt("deviceHookVersion")<20){old=true;allOff=false;continue;}
+                if(p.getInt("deviceHookVersion")<22){old=true;allOff=false;continue;}
                 if(p.getBoolean("fault"))fault=true;
                 boolean same=revision.equals(p.getString("appliedRevision",""));
                 if(!same||p.getBoolean("active"))allOff=false;
@@ -309,12 +332,12 @@ public final class DeviceProfileActivity extends Activity {
             else if(old){heading="等待飞书加载新版模块";note="到飞书应用设置按“强行停止”，然后重新打开飞书。";}
             else if(!lastError.isEmpty()){heading="飞书连接或配置读取出错";note="错误类型："+lastError+"。请导出上方连接诊断。";}
             else if(seen>0&&totalHooks==0){heading="飞书已回报，但尚未找到设备接口";note="不需要再次打卡。请导出连接诊断，核对接口和加载阶段。";}
-            else if(active){heading=processed?"已处理设备信息请求":"设备信息模拟已开启";note=confirmed+" 个飞书进程已确认本次设置。"+(processed?"这不代表设备 ID 或考勤身份已复制。":"等待飞书读取型号、名称等信息。");}
+            else if(active){heading=processed?"部分设备接口已有匹配证据":"设备设置已下发，待逐项验证";note=confirmed+" 个飞书进程已接收本次设置。覆盖状态见下方；不能据此推断所有接口均已替换。";}
             else{heading=seen==0?"尚未收到飞书进程回报":"已收到回报，设置尚未启用";note="请导出上方连接诊断。此状态不能单独证明作用域未启用。";}
             stateTitle.setText(heading);stateNote.setText(note);runtime.setText(DeviceConnectionPolicy.details(b.getString("deviceStats","")));
             if(!pendingRevision.isEmpty()&&!pendingRevision.equals(revision)) pendingRevision="";
             if(!pendingRevision.isEmpty()){
-                if(("start".equals(pendingAction)||"startAll".equals(pendingAction))&&active){boolean all="startAll".equals(pendingAction);pendingRevision="";lastMessage=all?"设备参数配置已确认；定位和小程序 ID 请看各自状态。":"飞书进程已确认本次设备信息设置。";ui.message(feedback,"success","设备参数已确认开启",lastMessage);}
+                if(("start".equals(pendingAction)||"startAll".equals(pendingAction))&&active){boolean all="startAll".equals(pendingAction);pendingRevision="";lastMessage=all?"设备参数配置已确认；定位和小程序 ID 请看各自状态。":"飞书进程已确认本次设备信息设置。";ui.message(feedback,"success","设备配置已接收",lastMessage);}
                 else if(("stop".equals(pendingAction)||"stopAll".equals(pendingAction))&&seen>0&&allOff){boolean all="stopAll".equals(pendingAction);pendingRevision="";lastMessage=all?"设备参数已确认停止；定位和 ID 请看各自停止状态。":"已确认停止后续设备参数改写。";ui.message(feedback,"success","设备参数已确认停止",lastMessage);}
                 else if(SystemClock.elapsedRealtime()-pendingAt>10000){pendingRevision="";toast("尚未收到飞书进程确认。设置已保存，请检查连接后重试。");}
             }
@@ -360,5 +383,3 @@ public final class DeviceProfileActivity extends Activity {
     @Override protected void onResume() { super.onResume(); draw(); handler.removeCallbacks(tick); handler.post(tick); }
     @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
 }
-
-

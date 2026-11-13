@@ -69,6 +69,12 @@ public final class ControlProvider extends ContentProvider {
                     clean.putString("installedVersion",limited(extras.getString("installedVersion","UNKNOWN"),60));
                     clean.putLong("installedVersionCode",extras.getLong("installedVersionCode"));
                     clean.putInt("hooks", extras.getInt("hooks")); clean.putLong("replaced", extras.getLong("replaced"));
+                    for(String prefix:new String[]{"systemLegacy","systemOpen"}){
+                        clean.putInt(prefix+"Hooks",extras.getInt(prefix+"Hooks"));
+                        for(String suffix:new String[]{"Reads","Writes","Errors","At"})clean.putLong(prefix+suffix,extras.getLong(prefix+suffix));
+                        clean.putString(prefix+"Revision",limited(extras.getString(prefix+"Revision",""),80));
+                        clean.putBoolean(prefix+"Matched",extras.getBoolean(prefix+"Matched"));
+                    }
                     clean.putInt("deviceHookVersion",extras.getInt("deviceHookVersion"));
                     clean.putInt("attendanceTraceVersion",extras.getInt("attendanceTraceVersion"));clean.putInt("attendanceTraceHooks",extras.getInt("attendanceTraceHooks"));
                     clean.putLong("attendanceTraceErrors",extras.getLong("attendanceTraceErrors"));clean.putLong("attendanceTraceEvents",extras.getLong("attendanceTraceEvents"));
@@ -288,5 +294,3 @@ public final class ControlProvider extends ContentProvider {
     @Override public int delete(Uri u, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { authorize(); throw new UnsupportedOperationException(); }
 }
-
-

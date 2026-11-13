@@ -37,7 +37,7 @@ public final class LocalRiskActivity extends Activity {
         open=ui.button(help,"选择日志 TXT / ZIP",true,v->choose());
         ui.button(help,"清除分析结果",false,v->{generation.incrementAndGet();setBusy(false);report="";output.setText("尚未导入日志。");copy.setEnabled(false);});
         LinearLayout coverage=ui.card(page); ui.section(coverage,"型号读取覆盖");
-        ui.text(coverage,"设备信息采集页的型号来自 getSystemInfoSync()，并可能被 JS 缓存。现有型号替换未直接覆盖此接口，仍可能显示真实型号；这与服务端绑定设备名称是不同来源。",14,LabUi.MUTED);
+        ui.text(coverage,"设备信息采集页的型号来自 getSystemInfoSync()，并可能被 JS 缓存。本版新增 Legacy/OpenAPI 两套同步与异步入口的共同返回点适配，实际命中请看设备页的分项状态。重开采集页复测缓存；服务端绑定设备名称是另一来源。",14,LabUi.MUTED);
         LinearLayout result=ui.card(page); ui.section(result,"分析结果");
         output=ui.text(result,"尚未导入日志。",14,LabUi.INK);output.setTextIsSelectable(true);
         copy=ui.button(result,"复制脱敏报告",false,v->{

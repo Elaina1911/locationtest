@@ -44,3 +44,4 @@ java -cp build/test DeviceCompatibilityPolicyTest
 java -cp build/test DeliveryObservationTest
 java -cp build/test AttendanceTracePolicyTest
 java -cp build/test LocalRiskPolicyTest
+bash tests/system-info-policy.sh

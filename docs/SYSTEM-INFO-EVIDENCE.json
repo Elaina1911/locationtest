@@ -1,0 +1,49 @@
+{
+  "host_version": "8.6.9",
+  "host_version_code": 8060950,
+  "official_apk_sha256": "7298c30b3461403345b92599068d8bf5179c9f91914d558badcd853bc49c7fc7",
+  "dex_sha256": {
+    "classes28.dex": "c636ab9eba2c79a08a29891fd18a6302a7ddbb5add39850842c58b55b395959c",
+    "classes48.dex": "9e6345776c6772dedce567ebec07bbd0a9aed8f7cfe98033c9036b63c4e41fdb"
+  },
+  "routes": [
+    {
+      "family": "Legacy",
+      "api": "getSystemInfoSync",
+      "method": "getSystemInfoSync",
+      "terminal": "getSystemInfoSync()",
+      "return": "com.larksuite.framework.lark.open.plugin.device.GetSystemInfoResponse"
+    },
+    {
+      "family": "Legacy",
+      "api": "getSystemInfo",
+      "async": true,
+      "method": "getSystemInfoAsync",
+      "invokes": "getSystemInfoSync()"
+    },
+    {
+      "family": "OpenAPI",
+      "api": "getSystemInfoSync",
+      "method": "getSystemInfoSyncHandlerAsync",
+      "terminal": "getSystemInfoSyncHandlerAsync(d62.f)",
+      "return": "com.ss.android.lark.openplatform.openapi.api.plugin.infra.GetSystemInfoPlugin$GetSystemInfoSyncHandlerResponse"
+    },
+    {
+      "family": "OpenAPI",
+      "api": "getSystemInfo",
+      "async": true,
+      "method": "GetSystemInfoSyncHandler",
+      "invokes": "getSystemInfoSyncHandlerAsync(d62.f)"
+    }
+  ],
+  "evidence": "API annotations and method instruction lists; not executed host code",
+  "replacement_fields": [
+    "model",
+    "brand",
+    "system",
+    "language"
+  ],
+  "preserved_fields": "all other instance fields, including inherited fields and layout references",
+  "global_Build_modified": false,
+  "device_runtime_tested": false
+}

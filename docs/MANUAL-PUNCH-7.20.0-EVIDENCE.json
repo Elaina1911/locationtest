@@ -6,7 +6,7 @@
   "archive_uncompressed_bytes": 645090135,
   "package": {
     "directory_version": "7.20.0",
-    "version_source": "cache directory name; not host app version",
+    "version_source": "cache directory and common.js module 39 export B / local k",
     "sha256": "9411d853e6a5e3b5336e29ab692f000660c619613e2b0635e75e74e3bf62f58e",
     "bytes": 8700857,
     "magic": "TPKG",

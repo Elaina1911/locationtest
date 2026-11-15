@@ -74,6 +74,7 @@ public final class MapActivity extends Activity {
         LinearLayout layout = new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL);
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         networkStatus = new TextView(this); networkStatus.setTextSize(12); networkStatus.setTextIsSelectable(true);
+        networkStatus.setTextColor(LabUi.MUTED);networkStatus.setMaxLines(2);networkStatus.setOnClickListener(v->networkStatus.setMaxLines(networkStatus.getMaxLines()==2?12:2));networkStatus.setContentDescription("网络状态，点击展开或收起详情");
         networkStatus.setPadding(16, 8, 16, 8); networkStatus.setText(networkSummary() + "\n若底图失败，此处会显示具体错误。");
         layout.addView(networkStatus); setContentView(layout);
         layout.setOnApplyWindowInsetsListener((v, insets) -> {

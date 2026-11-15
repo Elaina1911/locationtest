@@ -13,6 +13,10 @@ public final class DeviceRegistrationPolicy {
         String brand=(String)value;
         return !brand.trim().isEmpty() && brand.length()<=80 && !brand.matches("(?s).*\\p{Cntrl}.*");
     }
+    public static boolean romOriginalMatches(String method,String original,String model,String brand,String os) {
+        String expected=romValue(method,model,brand,os);
+        return expected!=null&&expected.equals(original);
+    }
     public static String romValue(String method,String model,String brand,String os) {
         if ("d".equals(method) && DeviceProfilePolicy.validValue("device_model",model)) return model.trim();
         if ("e".equals(method) && DeviceProfilePolicy.validValue("device_model",model) && brandValid(brand)) return brand+" "+model;
@@ -20,3 +24,4 @@ public final class DeviceRegistrationPolicy {
         return null;
     }
 }
+

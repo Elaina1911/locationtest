@@ -1,26 +1,42 @@
 {
-  "version": "0.11.1-alpha",
-  "status": "diagnostic_draft_not_device_verified",
-  "checkpoint_date": "2026-11-12",
-  "current_jvm_checks_passed": 155,
-  "current_jvm_suites": 13,
-  "current_command": "JAVAC=<local Java compiler> bash test.sh",
-  "apk_build": "Previously compiled and signed; not rebuilt or published in this checkpoint",
-  "historical_validation": "docs/VALIDATION-0.11.0.json",
-  "not_implemented": [
-    "device_id replacement",
-    "identity credential cloning",
-    "cell or Wi-Fi identity replay",
-    "server binding override"
-  ],
-  "not_tested": [
-    "physical Android UI",
-    "process initialization and IPC lifecycle",
-    "target application adoption",
-    "server acceptance"
-  ],
-  "historical_checks_not_rerun": [
-    "JSON parser 38 checks",
-    "map regression"
-  ]
+  "version": "0.13.0-alpha",
+  "version_code": 26,
+  "previous_validation": "docs/VALIDATION-0.12.11.json",
+  "android_sdk_compile": true,
+  "signature": "original key; v3",
+  "zipalign": true,
+  "jvm_checks": {
+    "existing": 410,
+    "reader": 37,
+    "root_protocol": 16,
+    "vector_job": 18,
+    "legacy_report": 5,
+    "attendance_timeline_payload": 33,
+    "unique_total": 519,
+    "passed": true
+  },
+  "sample_A": {
+    "events": 465,
+    "attempts": 11,
+    "normal": 2,
+    "issue": 9,
+    "pending": 0,
+    "punch_start": 11,
+    "punch_success": 3,
+    "punch_fail": 8,
+    "risk_responses": 2
+  },
+  "sample_B": {
+    "events": 14,
+    "risk_responses": 0
+  },
+  "record_payload_schema": 2,
+  "max_display_records": 100,
+  "raw_record_identifiers_visible": true,
+  "identifiers_saved_to_activity_state": false,
+  "apk_sha256": "b0a6a57850cf409c514e62c84d20fa8162de270c0c29727490b7fad7a2ab53c1",
+  "apk_bytes": 205913,
+  "device_ui_visual_tested": false,
+  "live_vector_and_root_read_tested": false,
+  "production_server_tested": false
 }

@@ -1,0 +1,68 @@
+{
+  "version": "0.12.6-alpha",
+  "status": "Feishu app-version gates removed; original-key signed APK verified; runtime interface validation retained",
+  "jvm_checks": {
+    "groups": 18,
+    "checks": 283,
+    "passed": true,
+    "scope": "obsolete version whitelist tests removed; callback structure checks retained; 9 ROM original-value checks added"
+  },
+  "java_compile": {
+    "platform": 36,
+    "xposed_compile_api": 82,
+    "compiler": "OpenJDK 21.0.13 javac",
+    "source": 8,
+    "target": 8,
+    "application_classes": 72,
+    "classfile_major": 52,
+    "passed": true
+  },
+  "unsigned_apk": {
+    "bytes": 158886,
+    "sha256": "f9b5518e2744dbe0369cb97a3658210e79575680947f5800c569ce9b3d4ee1ea",
+    "dex_present": true,
+    "preset_present": true,
+    "installable_delivery": false
+  },
+  "signing": {
+    "original_keystore_available": true,
+    "alias": "locationlab",
+    "replacement_key_generated": false,
+    "certificate_matches_uploaded_keystore": true,
+    "certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277"
+  },
+  "profile": {
+    "public_fields": 26,
+    "source": "current attached device-info-collector/1 report",
+    "collector_android_id_included": false,
+    "feishu_android_id_available": false
+  },
+  "one_click": {
+    "config_commit": "single SharedPreferences.Editor commit",
+    "shared_revision_and_timestamps": true,
+    "duration_ms": 1800000,
+    "android_id_override": false,
+    "ui_runtime_tested": false
+  },
+  "previous_validation": "docs/VALIDATION-0.12.5.json",
+  "apk": {
+    "filename": "K70-LocationLab-0.12.6-alpha.apk",
+    "bytes": 169049,
+    "sha256": "da41c02da3fd253121e42117ff21657917e9093948d972ad0c3eca8cfcb2edfb",
+    "version_code": 20,
+    "min_sdk": 36,
+    "target_sdk": 36,
+    "signature_verified": true,
+    "alignment_verified": true,
+    "signing_scheme": "v3",
+    "device_runtime_tested": false
+  },
+  "compatibility": {
+    "feishu_version_whitelist": false,
+    "version_metadata_failure_blocks_adapters": false,
+    "class_method_field_validation_retained": true,
+    "rom_original_value_match_required": true,
+    "user_report": "8.6.9 reported working by user; not independent runtime verification",
+    "all_versions_verified": false
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "updated": "2026-11-13",
+  "package_sha256": "9411d853e6a5e3b5336e29ab692f000660c619613e2b0635e75e74e3bf62f58e",
+  "scope": "Static source analysis and redacted comparisons of previously supplied logs only.",
+  "package_js_files_searched": 643,
+  "package_version": {
+    "value": "7.20.0",
+    "sources": [
+      "directory name",
+      "common.js module 39 export B / local k"
+    ]
+  },
+  "device_provider_chain": [
+    "common:18 export c / local I",
+    "common:83 cache wrapper",
+    "common:607 cache service",
+    "common:395 Storage adapter",
+    "native.getDeviceID"
+  ],
+  "submitted_device_fields": [
+    "risk.device_id",
+    "detail.device_id"
+  ],
+  "old_sample_checks": {
+    "risk_bearing_requests": 4,
+    "both_device_fields_present": 4,
+    "device_fields_equal_within_request": 4,
+    "distinct_submitted_risk_device_ids": 1,
+    "all_debug": true,
+    "all_cracked": false,
+    "all_emulator": false,
+    "all_black_app_lists_empty": true
+  },
+  "policy_action_enum": {
+    "1": "NeedFaceWhenRisk",
+    "2": "OnlyRecordWhenRisk"
+  },
+  "server_record_view": {
+    "api": "getRiskRecordList",
+    "relative_path": "/datacenter/get_risk_record_list",
+    "display_fields": [
+      "record_id",
+      "check_time",
+      "fail_reason_new",
+      "check_result_new",
+      "device_model",
+      "device_id"
+    ]
+  },
+  "server_device_view": {
+    "api": "getUserSetting",
+    "data_path": "user_setting.my_device",
+    "fields": [
+      "is_open_risk_check_change_device",
+      "device_list",
+      "allow_change_device_num"
+    ],
+    "local_equality_use": "Display current-device label, not account-risk computation"
+  },
+  "xref_counts": [
+    {
+      "term": "is_check_clock_of_others",
+      "total": 9,
+      "files": [
+        {
+          "bundle": "common.js",
+          "count": 5
+        },
+        {
+          "bundle": "pages/anti-cheating-features/index.js",
+          "count": 1
+        },
+        {
+          "bundle": "pages/group-manage/sub-vendors.js",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "term": "MULTIUSE_DEVICE_CLOCK",
+      "total": 4,
+      "files": [
+        {
+          "bundle": "common.js",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "term": "risk_check_result",
+      "total": 2,
+      "files": [
+        {
+          "bundle": "common.js",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "term": "device_bind_user_name",
+      "total": 1,
+      "files": [
+        {
+          "bundle": "common.js",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "term": "check_buddy_punch",
+      "total": 0,
+      "files": []
+    }
+  ],
+  "limitations": [
+    "No server implementation or live API requests.",
+    "No proof of actual time-window boundaries, counting events, identity scopes or precedence.",
+    "Submitted identifiers are not proof of physical device identity.",
+    "No complete device/account matching history in supplied diagnostic logs.",
+    "November 12 runtime build identity still unconfirmed."
+  ],
+  "modules": [
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 12,
+      "start_utf16": 810594,
+      "end_utf16_exclusive": 814442,
+      "module_sha256": "46c844d36230483f602ef96adf826e43f6fc8ea57eaaade6ab1e53b35201073d"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 18,
+      "start_utf16": 834350,
+      "end_utf16_exclusive": 840614,
+      "module_sha256": "7de7417df4f64b055de79d72b0697d974af2cbc4ffd769d89ac240cfbc850df9"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 20,
+      "start_utf16": 840839,
+      "end_utf16_exclusive": 873001,
+      "module_sha256": "682a2a06c21a977755c1dcf303819aadfc2cd47e78846179f2c29c3d9a9b10ad"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 35,
+      "start_utf16": 1017324,
+      "end_utf16_exclusive": 1025799,
+      "module_sha256": "5c7980f2e6126051e0a3c402be79d6c2cd7c1eacf011f99fa5c9cf97a02e16ea"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 39,
+      "start_utf16": 1055018,
+      "end_utf16_exclusive": 1059146,
+      "module_sha256": "347512d8e11f4c406fc04725c70f05831e5ea326bc43f2584026977bf36e6f04"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 60,
+      "start_utf16": 1105103,
+      "end_utf16_exclusive": 1106212,
+      "module_sha256": "0ddf7bb21b22df778dc3da297cb5d090ad29134ec53e9a2e6851e9eb459019f7"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 83,
+      "start_utf16": 1119463,
+      "end_utf16_exclusive": 1119671,
+      "module_sha256": "3301c2b54481a4a7d15c09d35f0b87141f3fcb73921caa649a3ffa90455cd04b"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 128,
+      "start_utf16": 1178443,
+      "end_utf16_exclusive": 1228426,
+      "module_sha256": "04807fbc976174eae84d46ef8ce33fdeb462503208f8dea4a30b2602174c41f4"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 233,
+      "start_utf16": 1330191,
+      "end_utf16_exclusive": 1331115,
+      "module_sha256": "583981175ab11d22c54deac7df625a084628adfda294f1b688e86066d0d62188"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 257,
+      "start_utf16": 1346741,
+      "end_utf16_exclusive": 1359909,
+      "module_sha256": "9364c953e3deaafe9056be1025fb99417fde87e78307470b004ca713114545db"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 395,
+      "start_utf16": 1466437,
+      "end_utf16_exclusive": 1467639,
+      "module_sha256": "edb31c8cbae5b5e651fd6f93a1b69046c6b4b6068c3a00a0ca36e1de1f2954c6"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 554,
+      "start_utf16": 1606479,
+      "end_utf16_exclusive": 1615455,
+      "module_sha256": "8cf211fcf0b96eec964e807d70130214a428402a2936c6348f75baf9fec527aa"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 607,
+      "start_utf16": 1629523,
+      "end_utf16_exclusive": 1633588,
+      "module_sha256": "0241a8fec761e57d6be87fe4325011550803781e3ecf53d807ccb9bde41948cb"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 750,
+      "start_utf16": 1870846,
+      "end_utf16_exclusive": 1875722,
+      "module_sha256": "77fd673e135be1be386f40d8b6628d15ba71166b944aac87d272a47f3d992390"
+    },
+    {
+      "bundle": "pages/group-manage/sub-vendors.js",
+      "bundle_sha256": "3d98e7fca8cb3422ebbe23b7b002a292fa8f8a11fa566649d2bb15c603d21791",
+      "webpack_module_id": 66,
+      "start_utf16": 321108,
+      "end_utf16_exclusive": 338123,
+      "module_sha256": "5b99645f0688d14b1907450eecba359e6c20e364b7ed0405403e50170ba8d4bc"
+    },
+    {
+      "bundle": "pages/group-manage/sub-vendors.js",
+      "bundle_sha256": "3d98e7fca8cb3422ebbe23b7b002a292fa8f8a11fa566649d2bb15c603d21791",
+      "webpack_module_id": 724,
+      "start_utf16": 338128,
+      "end_utf16_exclusive": 339567,
+      "module_sha256": "12e89b427e7891977d4eed5612090d29daa2d328b5f628dc0e85b1834118bf46"
+    },
+    {
+      "bundle": "pages/group-manage/sub-vendors.js",
+      "bundle_sha256": "3d98e7fca8cb3422ebbe23b7b002a292fa8f8a11fa566649d2bb15c603d21791",
+      "webpack_module_id": 728,
+      "start_utf16": 385059,
+      "end_utf16_exclusive": 385859,
+      "module_sha256": "121116abb15e9b94bca1ed66167844b95b048125bb4f0ce48f686568caf2fb06"
+    },
+    {
+      "bundle": "pages/anti-cheating-features/index.js",
+      "bundle_sha256": "11c07a8813a0f5da1b9faaaeb0fbddc27299c1180e236ddeeb3dde80b9b1c479",
+      "webpack_module_id": 1633,
+      "start_utf16": 429,
+      "end_utf16_exclusive": 2581,
+      "module_sha256": "a64007b074c88bf7a3104470e6f870f764408ce80613226d76faab1468258cca"
+    },
+    {
+      "bundle": "pages/anti-cheating-detail/index.js",
+      "bundle_sha256": "af1443555d30f567be9a8698634cfe35de1f1388a65f00cfc2e74ae7d7e1b5a3",
+      "webpack_module_id": 1570,
+      "start_utf16": 321,
+      "end_utf16_exclusive": 10069,
+      "module_sha256": "dd87e68043286acdcd671cbcd52f449120c11e43ed8e36da2e85a16041f2f27a"
+    },
+    {
+      "bundle": "pages/punch-phone/index.js",
+      "bundle_sha256": "5ea7a5e998e84d142fcce911beb9bdb8cdaba3c8c47a16fa9e551514d9d3e97c",
+      "webpack_module_id": 1590,
+      "start_utf16": 312,
+      "end_utf16_exclusive": 4495,
+      "module_sha256": "37610413ced6fb9abd1e0bca01186d433ebe4acb3b3d2d1e7033b964101cf248"
+    }
+  ]
+}

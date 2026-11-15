@@ -1,0 +1,27 @@
+{
+  "version": "0.11.1-alpha",
+  "status": "diagnostic_draft_not_device_verified",
+  "checkpoint_date": "2026-11-12",
+  "current_jvm_checks_passed": 155,
+  "current_jvm_suites": 13,
+  "current_command": "JAVAC=<local Java compiler> bash test.sh",
+  "apk_build": "Previously compiled and signed; not rebuilt or published in this checkpoint",
+  "historical_validation": "docs/VALIDATION-0.11.0.json",
+  "not_implemented": [
+    "device_id replacement",
+    "identity credential cloning",
+    "cell or Wi-Fi identity replay",
+    "server binding override"
+  ],
+  "not_tested": [
+    "physical Android UI",
+    "process initialization and IPC lifecycle",
+    "target application adoption",
+    "server acceptance"
+  ],
+  "historical_checks_not_rerun": [
+    "JSON parser 38 checks",
+    "map regression"
+  ]
+}
+

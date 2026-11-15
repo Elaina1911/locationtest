@@ -1,0 +1,169 @@
+{
+  "updated": "2026-11-13",
+  "scope": "Static analysis only; no execution of business code or API calls; no raw user payloads or tokens.",
+  "archive": "com.ss.android.lark(1)(1).zip",
+  "archive_files": 4233,
+  "archive_uncompressed_bytes": 645090135,
+  "package": {
+    "directory_version": "7.20.0",
+    "version_source": "cache directory and common.js module 39 export B / local k",
+    "sha256": "9411d853e6a5e3b5336e29ab692f000660c619613e2b0635e75e74e3bf62f58e",
+    "bytes": 8700857,
+    "magic": "TPKG",
+    "format_version": 2,
+    "entries": 775,
+    "index_end": 44945,
+    "range_validation": "All entries contiguous, bounded, and cover remaining package bytes"
+  },
+  "enums": {
+    "check_result": {
+      "0": "PASS",
+      "1": "INTERCEPT",
+      "2": "NEED_FACE",
+      "3": "CHEAT_HIT_ALREADY_FACE",
+      "4": "PC_CHEAT_HIT_NONEED_FACE",
+      "5": "NEED_DEVICE_SWAP"
+    },
+    "fail_reason": {
+      "1": "VIRTUAL_LOCATION_APP",
+      "2": "EMULATOR",
+      "3": "DVIECE_ALREADY_BOUND_BY_OTHERS",
+      "4": "MULTIUSE_DEVICE_CLOCK",
+      "5": "SIMULATE_WIFI"
+    },
+    "local_risk_error": {
+      "20006": "RiskPunch"
+    }
+  },
+  "api_relative_paths": {
+    "clockIn": "/clock_in/clock_in",
+    "clockInCancelForRisk": "/clock_in/clock_in_cancel_for_risk"
+  },
+  "log_storage": {
+    "logical_directory": "ttfile://user/mjolnir_logs_cn",
+    "separator": "_%line%_",
+    "request_body_log_option": "logSuccessData",
+    "sdk_flush_time_constant_ms": 8000,
+    "sdk_queue_count_constant": 50,
+    "retention_days_constant": 7
+  },
+  "old_sample_crosscheck": {
+    "risk_response_time": "2026-11-12T17:04:10.994+08:00",
+    "followup_request_time": "2026-11-12T17:04:25.813+08:00",
+    "token_values_compared_in_memory_only": true,
+    "prior_response_token_equals_followup_request_token": true,
+    "elapsed_seconds": 14.819,
+    "followup_face_parameters": {
+      "face_token_nonempty": false,
+      "live_detect_type": 0,
+      "pic_compare_type": 0,
+      "face_first_clock_in_type": 1
+    },
+    "later_success_event_time": "2026-11-12T17:04:26.374+08:00"
+  },
+  "limitations": [
+    "Actual November 12 deployed build identity not confirmed against this package.",
+    "UI 24-hour policy description is not server algorithm evidence.",
+    "No server implementation, account/device matching algorithm or token validation rules recovered.",
+    "Local context field serverApiCode may contain a client-created error code.",
+    "No new mjolnir_logs_cn txt paths found in this attachment."
+  ],
+  "modules": [
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 15,
+      "start_utf16": 830209,
+      "end_utf16_exclusive": 830364,
+      "module_sha256": "40129f1d7035163155b5d4164db2604f856a084f85e6da6530360996c8f13f0f"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 35,
+      "start_utf16": 1017324,
+      "end_utf16_exclusive": 1025799,
+      "module_sha256": "5c7980f2e6126051e0a3c402be79d6c2cd7c1eacf011f99fa5c9cf97a02e16ea"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 55,
+      "start_utf16": 1082512,
+      "end_utf16_exclusive": 1088307,
+      "module_sha256": "8a728946a107e86cdde6fb9dfc54905fa7ecbac665c7c4d71975a74cb88ebb24"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 59,
+      "start_utf16": 1099091,
+      "end_utf16_exclusive": 1105102,
+      "module_sha256": "6669734e48b8e82d86a638a273537ac3305951b0f04562ea0dbdb97eba239d3a"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 128,
+      "start_utf16": 1178443,
+      "end_utf16_exclusive": 1228426,
+      "module_sha256": "04807fbc976174eae84d46ef8ce33fdeb462503208f8dea4a30b2602174c41f4"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 257,
+      "start_utf16": 1346741,
+      "end_utf16_exclusive": 1359909,
+      "module_sha256": "9364c953e3deaafe9056be1025fb99417fde87e78307470b004ca713114545db"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 425,
+      "start_utf16": 1498344,
+      "end_utf16_exclusive": 1533418,
+      "module_sha256": "da16965b8d0e53ecd716fe3688f57761c63cf955c0de1c9c6df5648895af4175"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 487,
+      "start_utf16": 1560646,
+      "end_utf16_exclusive": 1572487,
+      "module_sha256": "850e2f468eb044f6c63c4952ea7c391238019acfcd1acdff4beac45edda2496b"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 554,
+      "start_utf16": 1606479,
+      "end_utf16_exclusive": 1615455,
+      "module_sha256": "8cf211fcf0b96eec964e807d70130214a428402a2936c6348f75baf9fec527aa"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 684,
+      "start_utf16": 1672580,
+      "end_utf16_exclusive": 1693556,
+      "module_sha256": "7a04986351f4e77a040448114354764e69878a46cc05f5a8773ac020fa666d38"
+    },
+    {
+      "bundle": "common.js",
+      "bundle_sha256": "b9e5f4f0993ee8b0ff72950fcfa8e501b645e2d81af11fc86df4de94f2546d10",
+      "webpack_module_id": 750,
+      "start_utf16": 1870846,
+      "end_utf16_exclusive": 1875722,
+      "module_sha256": "77fd673e135be1be386f40d8b6628d15ba71166b944aac87d272a47f3d992390"
+    },
+    {
+      "bundle": "vendors.js",
+      "bundle_sha256": "d9e3ccdc87347d8ff85b2e4452b006233c60ad86621da55b9d3ee82d2225c3c1",
+      "webpack_module_id": 370,
+      "start_utf16": 372080,
+      "end_utf16_exclusive": 453910,
+      "module_sha256": "f164b1316f1708853a478be5ec71cc576b3545b69f60279d5d48a94329628976"
+    }
+  ]
+}

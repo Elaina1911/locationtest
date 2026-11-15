@@ -15,7 +15,14 @@ mkdir -p build/test
     app/src/main/java/dev/pengdeng/locationlab/DeviceRegistrationPolicy.java tests/DeviceRegistrationPolicyTest.java \
     app/src/main/java/dev/pengdeng/locationlab/RunStatePolicy.java tests/RunStatePolicyTest.java \
     app/src/main/java/dev/pengdeng/locationlab/ReplayPolicy.java tests/ReplayPolicyTest.java \
-    app/src/main/java/dev/pengdeng/locationlab/DeviceConnectionPolicy.java tests/DeviceConnectionPolicyTest.java
+    app/src/main/java/dev/pengdeng/locationlab/DeviceConnectionPolicy.java tests/DeviceConnectionPolicyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/MiniappDeviceIdProxy.java tests/MiniappDeviceIdProxyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/AndroidIdPolicy.java tests/AndroidIdPolicyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/MiniappIdPreset.java tests/MiniappIdPresetTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/DeviceCompatibilityPolicy.java tests/DeviceCompatibilityPolicyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/ConnectionCheckPolicy.java tests/DeliveryObservationTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/AttendanceTracePolicy.java tests/AttendanceTracePolicyTest.java \
+    app/src/main/java/dev/pengdeng/locationlab/LocalRiskPolicy.java tests/LocalRiskPolicyTest.java
 java -cp build/test SessionPolicyTest
 java -cp build/test DiagnosticPolicyTest
 java -cp build/test CoordinateTransformTest
@@ -29,3 +36,12 @@ java -cp build/test DeviceRegistrationPolicyTest
 java -cp build/test RunStatePolicyTest
 java -cp build/test ReplayPolicyTest
 java -cp build/test DeviceConnectionPolicyTest
+
+java -cp build/test MiniappDeviceIdProxyTest
+java -cp build/test AndroidIdPolicyTest
+java -cp build/test MiniappIdPresetTest
+java -cp build/test DeviceCompatibilityPolicyTest
+java -cp build/test DeliveryObservationTest
+java -cp build/test AttendanceTracePolicyTest
+java -cp build/test LocalRiskPolicyTest
+bash tests/system-info-policy.sh

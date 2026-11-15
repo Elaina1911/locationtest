@@ -1,0 +1,112 @@
+{
+  "schema": "device-info-collector/1",
+  "identity_clone_verified": false,
+  "fields": {
+    "manufacturer": {
+      "status": "collected",
+      "value": "Xiaomi"
+    },
+    "brand": {
+      "status": "collected",
+      "value": "Redmi"
+    },
+    "device_model": {
+      "status": "collected",
+      "value": "2510DRK44C"
+    },
+    "device": {
+      "status": "collected",
+      "value": "annibale"
+    },
+    "product": {
+      "status": "collected",
+      "value": "annibale"
+    },
+    "board": {
+      "status": "collected",
+      "value": "sun"
+    },
+    "hardware": {
+      "status": "collected",
+      "value": "qcom"
+    },
+    "build_fingerprint": {
+      "status": "collected",
+      "value": "Redmi/annibale/annibale:16/BP2A.250605.031.A3/OS3.0.24.0.WPKCNXM:user/release-keys"
+    },
+    "build_id": {
+      "status": "collected",
+      "value": "BP2A.250605.031.A3"
+    },
+    "build_tags": {
+      "status": "collected",
+      "value": "release-keys"
+    },
+    "build_type": {
+      "status": "collected",
+      "value": "user"
+    },
+    "os_version": {
+      "status": "collected",
+      "value": "16"
+    },
+    "sdk_int": {
+      "status": "collected",
+      "value": 36
+    },
+    "security_patch": {
+      "status": "collected",
+      "value": "2026-01-01"
+    },
+    "build_incremental": {
+      "status": "collected",
+      "value": "OS3.0.24.0.WPKCNXM"
+    },
+    "supported_abis": {
+      "status": "collected",
+      "value": [
+        "arm64-v8a"
+      ]
+    },
+    "language": {
+      "status": "collected",
+      "value": "zh"
+    },
+    "locale": {
+      "status": "collected",
+      "value": "zh-CN"
+    },
+    "timezone_id": {
+      "status": "collected",
+      "value": "Asia/Shanghai"
+    },
+    "timezone_raw_offset_hours": {
+      "status": "collected",
+      "value": 8
+    },
+    "density_dpi": {
+      "status": "collected",
+      "value": 420
+    },
+    "display_density": {
+      "status": "collected",
+      "value": "mdpi"
+    },
+    "resolution": {
+      "status": "collected",
+      "value": "2510x1156"
+    },
+    "font_scale": {
+      "status": "collected",
+      "value": 1
+    },
+    "feishu_version_name": {
+      "status": "collected",
+      "value": "8.6.9"
+    },
+    "feishu_version_code": {
+      "status": "collected",
+      "value": 8060950
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "version": "0.12.9-alpha",
+  "version_code": 23,
+  "previous_validation": "docs/VALIDATION-0.12.8.json",
+  "android_sdk_compile": true,
+  "signature": "v3; original key",
+  "jvm_existing_checks": 410,
+  "log_reader_checks": 37,
+  "unique_jvm_checks": 447,
+  "attachment_A": {
+    "records": 465,
+    "starts": 11,
+    "successes": 3,
+    "failures": 8,
+    "risk_responses": 2
+  },
+  "attachment_B": {
+    "records": 14,
+    "risk_responses": 0
+  },
+  "apk_sha256": "f54a18e8b756967f89566560454da7d3647dbf6e434236c831c8c5b0104c96f1",
+  "apk_bytes": 193625,
+  "device_directory_and_picker_tested": false,
+  "production_server_tested": false,
+  "access_note": "No permission bypass. Other app Android/data generally denied; exported directory supported."
+}

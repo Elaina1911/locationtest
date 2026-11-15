@@ -15,18 +15,16 @@ import java.util.Locale;
 
 /** Official domestic picker in the browser; explicit clipboard import, no remote JS bridge. */
 public final class DomesticMapActivity extends Activity {
+    private LabUi ui;
     private EditText input;
     private TextView preview;
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(32,32,32,32); scroll.addView(body);
-        body.setOnApplyWindowInsetsListener((v, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-            v.setPadding(32+bars.left,24+bars.top,32+bars.right,24+bars.bottom); return insets;
-        });
-        text(body, "国内地图选点", 25);
-        text(body, "1. 打开高德官网选点网页，搜索地点或点地图，再复制坐标。\n2. 返回这里点击粘贴。\n3. 确认坐标后填回主界面，再手动开启 / 更新位置。", 16);
+        ui=new LabUi(this);LinearLayout page=ui.page();
+        ui.header(page,"地图选点","高德坐标拾取 · 填回位置配置");
+        ui.button(page,"返回",false,v->finish());
+        LinearLayout body=ui.card(page);ui.section(body,"选择位置");
+        ui.text(body,"打开地图选点并复制坐标，返回后粘贴。",14,LabUi.MUTED);
         button(body, "打开高德官网坐标拾取", () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.amap.com/ssr/coordinate-picker"))); }
             catch (RuntimeException e) { preview.setText("未能打开浏览器，请手动访问 https://www.amap.com/ssr/coordinate-picker"); }
@@ -44,15 +42,16 @@ public final class DomesticMapActivity extends Activity {
         preview = text(body, "尚未导入。此入口不会读取真实定位。", 16);
         button(body, "预览转换结果", () -> convert(false));
         button(body, "转换并填回主界面", () -> convert(true));
-        text(body, "高德网页使用其自身服务，不需要给本 App 配置 API Key。网页是否要求登录或调整功能由高德决定。这里需要手动复制粘贴，不是内置 SDK 地图。", 14);
-        text(body, "本入口按 GCJ-02 近似转换为 WGS84，仅适用于中国大陆选点。不要粘贴百度 BD-09、已转换的 WGS84，或交换经纬度。建议保留至少 5～6 位小数。转换误差和地图点位误差仍需实测。", 14);
-        setContentView(scroll);
+        LinearLayout help=ui.fold(page,"坐标与使用说明");
+        text(help, "高德网页使用其自身服务，不需要给本 App 配置 API Key。网页是否要求登录或调整功能由高德决定。这里需要手动复制粘贴，不是内置 SDK 地图。", 14);
+        text(help, "本入口按 GCJ-02 近似转换为 WGS84，仅适用于中国大陆选点。不要粘贴百度 BD-09、已转换的 WGS84，或交换经纬度。建议保留至少 5～6 位小数。转换误差和地图点位误差仍需实测。", 14);
+
     }
     private TextView text(LinearLayout body, String value, int size) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setPadding(0,16,0,16); body.addView(t); return t;
+        return ui.text(body,value,size,LabUi.INK);
     }
     private void button(LinearLayout body, String label, Runnable action) {
-        Button b = new Button(this); b.setText(label); b.setOnClickListener(v -> action.run()); body.addView(b);
+        ui.button(body,label,label.equals("转换并填回主界面"),v->action.run());
     }
     private void convert(boolean confirm) {
         try {

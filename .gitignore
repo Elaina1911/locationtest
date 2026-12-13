@@ -21,3 +21,7 @@ private-data/
 !releases/0.12.6-alpha/
 !releases/0.12.6-alpha/K70-LocationLab-0.12.6-alpha.apk
 
+
+
+# User explicitly requested the original signing key tracked unencrypted.
+!/signing/local-debug.keystore

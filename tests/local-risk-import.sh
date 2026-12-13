@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 mkdir -p build/local-risk-test
 sources=(app/src/main/java/dev/pengdeng/locationlab/LocalRiskPolicy.java
     app/src/main/java/dev/pengdeng/locationlab/AttendanceTimeline.java \
-      app/src/main/java/dev/pengdeng/locationlab/LocalRiskLogReader.java
+      app/src/main/java/dev/pengdeng/locationlab/AttendanceLogDecoder.java \
+ app/src/main/java/dev/pengdeng/locationlab/LocalRiskLogReader.java
     tests/LocalRiskPolicyTest.java tests/LocalRiskLogReaderTest.java)
 test_classpath="build/local-risk-test"
 if [[ -n "${JSON_JAR:-}" ]]; then
@@ -21,3 +22,4 @@ else
 fi
 java -cp "$test_classpath" LocalRiskPolicyTest
 java -cp "$test_classpath" LocalRiskLogReaderTest "$@"
+

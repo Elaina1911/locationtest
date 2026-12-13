@@ -45,3 +45,9 @@ java -cp build/test DeliveryObservationTest
 java -cp build/test AttendanceTracePolicyTest
 java -cp build/test LocalRiskPolicyTest
 bash tests/system-info-policy.sh
+
+if [[ -n "${JSON_JAR:-}" ]]; then
+    bash tests/attendance-apm.sh
+else
+    echo 'APM parser regressions require JSON_JAR; run tests/attendance-apm.sh before delivery.' >&2
+fi

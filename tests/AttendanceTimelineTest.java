@@ -28,7 +28,7 @@ public final class AttendanceTimelineTest {
         t=new AttendanceTimeline();t.accept("a",1,start("u1"));t.accept("a",2,start("u2"));t.accept("a",3,end("punch_success"));check(t.records().get(0).user.equals("u1"));check(t.records().get(1).user.equals("u2"));
         LocalRiskLogReader reader=new LocalRiskLogReader();String text=start("actual-user-id").put("timestamp",1).put("sessionId","s").put("logId","1").toString()+"_%line%_"+end("punch_success").put("timestamp",2).put("sessionId","s").put("logId","2").toString();
         reader.add(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)),false);
-        JSONObject payload=new JSONObject(AttendancePayload.encode(reader.analyze()));check(payload.optInt("schema")==2);check(payload.optInt("normal")==1);
+        JSONObject payload=new JSONObject(AttendancePayload.encode(reader.analyze()));check(payload.optInt("schema")==3);check(payload.optInt("normal")==1);
         JSONObject row=payload.getJSONArray("rows").getJSONObject(0);check(row.getString("user").equals("actual-user-id"));check(AttendancePayload.detail(row).contains("actual-user-id"));check(row.getString("status").equals("NORMAL"));
         reader=new LocalRiskLogReader();reader.add(new ByteArrayInputStream("not-json".getBytes(StandardCharsets.UTF_8)),false);payload=new JSONObject(AttendancePayload.encode(reader.analyze()));check(payload.getInt("total")==0);check(payload.getInt("malformed")==1);
         if(args.length==1){
@@ -40,3 +40,4 @@ public final class AttendanceTimelineTest {
         System.out.println("AttendanceTimelineTest: "+checks+" checks passed (evidence grouping, color states and payload; no device UI)");
     }
 }
+

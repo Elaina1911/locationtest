@@ -1,3 +1,9 @@
+# 0.13.1-alpha：双路径日志查询修复
+
+Root/Vector同时读取外部日志和私有files/apm6/log、flush，导入支持TXT/LOG/ZIP。修复APM批次及二进制JSON漏读、查询已打卡被标待确认、更新前快照覆盖新结果等问题。按考勤日、上下班类型、账号和trace区分；结果、考勤状态、环境风险、证据缺失分开呈现。未知字段保留原值与解释边界，覆盖范围及失败事件可在汇总查看。详细见[日志查询说明](docs/LOG-READER-0.13.1.md)。
+
+签名按所有者本次指示改为仓库内原明文密钥，build.sh默认从signing/local-debug.keystore读取；没有更换证书。当前版本验证见docs/VALIDATION-0.13.1.json。以下保留历史版本说明。
+
 ## 0.13.0-alpha：界面整理与打卡记录
 
 首页、设备、诊断、采集、快照和地图统一样式，常用操作优先，说明与技术项折叠。日志页改成“打卡记录”：绿色成功未见异常、红色失败/风险、黄色待确认；点击查看实际账号与设备字段、阶段和风险说明，支持筛选、刷新、取消和重试。Vector 为主入口，其他读取方式收进菜单。
@@ -395,3 +401,4 @@ bash build.sh
 
 Leaflet 1.9.4（BSD-2-Clause）：https://github.com/Leaflet/Leaflet/tree/v1.9.4 。许可证随 assets/leaflet/LICENSE 分发。
 底图数据 © OpenStreetMap contributors：https://www.openstreetmap.org/copyright 。使用条款：https://operations.osmfoundation.org/policies/tiles/ 。地图不提供瓦片预取或批量下载。
+

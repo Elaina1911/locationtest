@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Read-only bounded traversal. No permission workaround, shell, deletion or network. */
 final class LocalLogDirectory {
@@ -38,16 +37,23 @@ final class LocalLogDirectory {
         }
         for(String[] e:entries){
             if(DocumentsContract.Document.MIME_TYPE_DIR.equals(e[1]))walk(resolver,tree,e[0],depth+1);
-            else {visit(depth+1);if(e[2]!=null&&e[2].toLowerCase(Locale.ROOT).endsWith(".txt")){
+            else {visit(depth+1);if(e[2]!=null&&AttendanceLogDecoder.supported(e[2])){
                 try(InputStream in=resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,e[0]))){
-                    if(in==null)throw new IOException("日志无法读取");reader.addText(in,id);
+                    if(in==null)throw new IOException("日志无法读取");reader.addText(in,id+"|file="+e[2]);
                 }
             }}
         }
     }
     LocalRiskLogReader.Analysis readFeishu()throws IOException {
         File root=new File(android.os.Environment.getExternalStorageDirectory(),"Android/data/com.ss.android.lark");
-        files(root,root.getCanonicalPath(),0);return reader.analyze();
+        boolean found=false;
+        if(root.isDirectory()&&root.canRead()){root=root.getCanonicalFile();files(root,root.getPath(),0);found=true;reader.sourceStatus("external","目录可读");}else reader.sourceStatus("external","目录不存在或无权限");
+        boolean privateRead=false;
+        int user=android.os.Process.myUid()/100000;
+        for(String candidate:FeishuLogPaths.internal(user)){File privateRoot=new File(candidate).getCanonicalFile();
+            if(privateRoot.isDirectory()&&privateRoot.canRead()){files(privateRoot,privateRoot.getPath(),0);found=true;privateRead=true;break;}}
+        reader.sourceStatus("internal/apm6",privateRead?"目录可读":"目录不存在或无权限");
+        if(!found)throw new IOException("未能读取外部日志或私有APM日志");return reader.analyze();
     }
     private void files(File directory,String root,int depth)throws IOException {
         visit(depth);String path=directory.getCanonicalPath();
@@ -58,8 +64,9 @@ final class LocalLogDirectory {
             // Do not follow symlinks or paths leaving this selected tree.
             if(!child.getAbsolutePath().equals(child.getCanonicalPath()))continue;
             if(child.isDirectory())files(child,root,depth+1);
-            else {visit(depth+1);if(child.getName().toLowerCase(Locale.ROOT).endsWith(".txt"))
-                try(InputStream in=new FileInputStream(child)){reader.addText(in,path);}}
+            else {visit(depth+1);if(AttendanceLogDecoder.supported(child.getName()))
+                try(InputStream in=new FileInputStream(child)){reader.addText(in,path+"|file="+child.getName());}}
         }
     }
 }
+

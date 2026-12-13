@@ -31,7 +31,7 @@ PY
 cp build/base.apk build/unsigned.apk
 (cd build/dex && zip -q "$project_root/build/unsigned.apk" classes.dex)
 "$build_tools/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
-key_file="${SIGNING_KEYSTORE:-$project_root/local-debug.keystore}"
+key_file="${SIGNING_KEYSTORE:-$project_root/signing/local-debug.keystore}"
 key_alias="${SIGNING_ALIAS:-locationlab}"
 export LAB_KS_PASS="${LAB_KS_PASS:-android}"
 if [ ! -f "$key_file" ]; then
@@ -40,6 +40,7 @@ if [ ! -f "$key_file" ]; then
 fi
 "$build_tools/apksigner" sign --ks "$key_file" --ks-key-alias "$key_alias" \
     --ks-pass env:LAB_KS_PASS --key-pass env:LAB_KS_PASS \
-    --out dist/K70-LocationLab-0.13.0-alpha.apk build/aligned.apk
-"$build_tools/apksigner" verify --verbose dist/K70-LocationLab-0.13.0-alpha.apk
-echo 'Built dist/K70-LocationLab-0.13.0-alpha.apk'
+    --out dist/K70-LocationLab-0.13.1-alpha.apk build/aligned.apk
+"$build_tools/apksigner" verify --verbose dist/K70-LocationLab-0.13.1-alpha.apk
+echo 'Built dist/K70-LocationLab-0.13.1-alpha.apk'
+

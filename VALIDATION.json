@@ -1,42 +1,54 @@
 {
-  "version": "0.13.0-alpha",
-  "version_code": 26,
-  "previous_validation": "docs/VALIDATION-0.12.11.json",
-  "android_sdk_compile": true,
-  "signature": "original key; v3",
-  "zipalign": true,
-  "jvm_checks": {
-    "existing": 410,
-    "reader": 37,
-    "root_protocol": 16,
-    "vector_job": 18,
-    "legacy_report": 5,
-    "attendance_timeline_payload": 33,
-    "unique_total": 519,
-    "passed": true
+  "version": "0.13.1-alpha",
+  "version_code": 27,
+  "validated_on": "2026-12-13",
+  "jvm_unique_groups": 27,
+  "jvm_unique_checks": 508,
+  "apm_regression_checks_including_real_samples": 42,
+  "real_samples": [
+    {
+      "format": "APM batch + binary JSON recovery",
+      "files": 4,
+      "events": 1531,
+      "evidence_records": 4,
+      "malformed": 0
+    },
+    {
+      "format": "MJOLNIR TXT",
+      "files": 64,
+      "events": 283,
+      "evidence_records": 7,
+      "malformed": 0,
+      "note": "includes separate unknown-account query evidence; not independent punch count"
+    }
+  ],
+  "android_build": {
+    "compiler": "ECJ 3.40.0",
+    "sdk": 36,
+    "build_tools": "36.0.0",
+    "class_count": 112,
+    "class_major": 52,
+    "dex_classes": 248,
+    "signed": true,
+    "zipalign": true,
+    "xposed_api_class_definitions_packaged": false
   },
-  "sample_A": {
-    "events": 465,
-    "attempts": 11,
-    "normal": 2,
-    "issue": 9,
-    "pending": 0,
-    "punch_start": 11,
-    "punch_success": 3,
-    "punch_fail": 8,
-    "risk_responses": 2
+  "apk": {
+    "filename": "K70-LocationLab-0.13.1-alpha.apk",
+    "bytes": 214105,
+    "sha256": "2d5cfae506f2a2747f74011a2b4e8497c1f7f46e190d8f25e74e0d811ddc85f5",
+    "certificate_sha256": "1e8fe7079828e1d0538b4e9a61e30adb9e4cc94ca692f475dab5d3fecda97277"
   },
-  "sample_B": {
-    "events": 14,
-    "risk_responses": 0
+  "signing_key": {
+    "plaintext_repo_path": "signing/local-debug.keystore",
+    "owner_explicit_instruction": true,
+    "matches_original_backup_hash": true
   },
-  "record_payload_schema": 2,
-  "max_display_records": 100,
-  "raw_record_identifiers_visible": true,
-  "identifiers_saved_to_activity_state": false,
-  "apk_sha256": "b0a6a57850cf409c514e62c84d20fa8162de270c0c29727490b7fad7a2ab53c1",
-  "apk_bytes": 205913,
-  "device_ui_visual_tested": false,
-  "live_vector_and_root_read_tested": false,
-  "production_server_tested": false
+  "phone_root_vector_saf_ui_tested": false,
+  "source_enums": {
+    "package_version": "7.20.0",
+    "pkg_sha256": "9411d853e6a5e3b5336e29ab692f000660c619613e2b0635e75e74e3bf62f58e",
+    "not_verified_identical_to_runtime_7_21_0": true
+  },
+  "log_schema": 3
 }

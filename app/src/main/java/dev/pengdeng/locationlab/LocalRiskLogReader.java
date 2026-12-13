@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 /** Reads explicitly selected diagnostic logs in memory. No network or host-data access. */
 public final class LocalRiskLogReader {
@@ -26,6 +27,10 @@ public final class LocalRiskLogReader {
     private final Set<String> seen = new HashSet<>();
     private long bytes;
     private int entries, files, duplicates, malformed, incomplete;
+    private final JSONObject coverage=new JSONObject();
+    private final Map<String,Integer> eventCounts=new java.util.TreeMap<>();
+    private long earliest=Long.MAX_VALUE,latest;
+    private final JSONArray diagnostics=new JSONArray();
     private static final class Row {
         final JSONObject json;
         final long at;
@@ -41,6 +46,7 @@ public final class LocalRiskLogReader {
         public final List<PunchEvent> punches;
         final List<AttendanceTimeline.Record> attendance;
         public final int files, records, duplicates, malformed, unassociated;
+        public JSONObject coverage;
         Analysis(LocalRiskPolicy.Report report, int files, int records, int duplicates,
                  int malformed, int unassociated, List<PunchEvent> punches, List<AttendanceTimeline.Record> attendance) {
             this.attendance=attendance; this.punches=java.util.Collections.unmodifiableList(punches); this.report=report; this.files=files; this.records=records; this.duplicates=duplicates;
@@ -68,17 +74,18 @@ public final class LocalRiskLogReader {
             if (++entries > MAX_FILES) throw new IOException("文件条目过多，请仅导出日志目录");
             if (entry.isDirectory()) { stream.closeEntry(); continue; }
             String name = entry.getName();
-            boolean text = name.toLowerCase(java.util.Locale.ROOT).endsWith(".txt");
+            boolean text = AttendanceLogDecoder.supported(name);
             byte[] content = read(stream, text);
             if (text) {
                 int slash = name.lastIndexOf('/');
                 String directory = slash < 0 ? "text" : name.substring(0, slash);
-                addText(content, directory);
+                addText(content, directory+"|file="+name);
             }
             stream.closeEntry();
         }
         }
     }
+    void sourceStatus(String path,String state){try{if(coverage.length()<100)coverage.put(path,state);}catch(org.json.JSONException e){throw new IllegalStateException(e);}}
     private byte[] read(InputStream input, boolean keep) throws IOException {
         ByteArrayOutputStream out = keep ? new ByteArrayOutputStream() : null;
         byte[] buffer = new byte[8192]; int count;
@@ -94,54 +101,72 @@ public final class LocalRiskLogReader {
     }
     private void addText(byte[] content, String scope) throws IOException {
         files++;
-        String text = new String(content, StandardCharsets.UTF_8);
-        if (text.startsWith("\ufeff")) text=text.substring(1);
-        for (String line : text.split("_%line%_", -1)) {
-            if (line.trim().isEmpty()) continue;
-            if (rows.size() + malformed + duplicates >= LocalRiskPolicy.MAX_OBSERVATIONS)
-                throw new IOException("日志超过 10000 条，请缩小时间范围");
-            try {
-                if (line.length()>262144 || !boundedDepth(line)) { malformed++; continue; }
-                JSONObject json = new JSONObject(line);
-                Long at = integer(json.opt("timestamp"));
-                String event = string(json, "event"), session = string(json, "sessionId");
-                if (at == null || at <= 0 || event == null || !(json.opt("data") instanceof JSONObject)) {
-                    malformed++; continue;
-                }
-                String log = string(json, "logId");
-                String dedupe = log == null || session == null ? digest(line.trim()) : digest(session+"\n"+log);
-                if (!seen.add(dedupe)) { duplicates++; continue; }
-                String context = digest(scope+"\n"+(session == null ? "unknown" : session));
-                rows.add(new Row(slim(json), at, context));
-            } catch (Exception bad) { malformed++; }
-        }
+        final String source=scope;
+        try{if(coverage.length()<100)coverage.put(source,content.length);}catch(org.json.JSONException error){throw new IOException("日志来源记录失败",error);}
+        AttendanceLogDecoder.decode(content,new AttendanceLogDecoder.Sink(){
+            public void malformed()throws IOException{if(rows.size()+LocalRiskLogReader.this.malformed+duplicates>=LocalRiskPolicy.MAX_OBSERVATIONS)throw new IOException("日志超过10000条，请缩小时间范围");LocalRiskLogReader.this.malformed++;}
+            public void record(JSONObject raw,String position,String format)throws IOException {
+                if(Thread.currentThread().isInterrupted())throw new IOException("读取已取消");
+                if(rows.size()+malformed+duplicates>=LocalRiskPolicy.MAX_OBSERVATIONS)throw new IOException("日志超过 10000 条，请缩小时间范围");
+                JSONObject json;try{json=AttendanceLogDecoder.normalize(raw);}catch(org.json.JSONException error){malformed();return;}
+                Long at=integer(json.opt("timestamp"));String event=string(json,"event"),session=string(json,"sessionId");
+                if(at==null||at<=0||event==null||!(json.opt("data") instanceof JSONObject)){malformed();return;}
+                String log=string(json,"logId");
+                String dedupe=log==null||log.isEmpty()||session==null||session.isEmpty()?digest(raw.toString()):digest(session+"\n"+log);
+                if(!seen.add(dedupe)){duplicates++;return;}
+                String directory=source.split("\\|file=",2)[0];
+                JSONObject data=json.optJSONObject("data");String trace=data.optString("biz_trace_id","");
+                try{if(diagnostics.length()<60&&event.startsWith("apm:")&&(event.endsWith("_fail")||event.endsWith("_failed")))diagnostics.put(new JSONObject().put("event",event).put("at",at).put("api",data.optString("apiName")).put("code",data.opt("code")).put("apiCode",data.opt("apiCode")));}catch(org.json.JSONException error){malformed();}
+                String context=event.startsWith("apm:")&&!trace.isEmpty()?digest("APM\n"+data.optString("app_id")+"\n"+data.optString("tenant_id")+"\n"+data.optString("user_id")+"\n"+trace):digest(directory+"\n"+(session==null?"unknown":session));
+                JSONObject reduced;try{reduced=slim(json);reduced.put("source",source+" @ "+position).put("format",format);}catch(org.json.JSONException error){malformed();return;}
+                rows.add(new Row(reduced,at,context));earliest=Math.min(earliest,at);latest=Math.max(latest,at);
+                if(eventCounts.size()<200||eventCounts.containsKey(event))eventCounts.put(event,eventCounts.getOrDefault(event,0)+1);
+            }
+        });
     }
     private static JSONObject slim(JSONObject json) throws org.json.JSONException {
-        JSONObject original=json.optJSONObject("data"), data=pick(original,"apiName");
-        data.put("task",pick(original.optJSONObject("task"),"tenant_id","user_id"));
+        JSONObject original=json.optJSONObject("data"), data=pick(original,"apiName","day","show_day","isUpdate","is_update","failCount","code","apiCode","nodeKey","serverApiCode","tenant_id","user_id","app_id","biz_trace_id","app_version","js_version");
+        data.put("task",task(original.optJSONObject("task")));
+        data.put("card",card(original.optJSONObject("card")));
+        data.put("detail",pick(original.optJSONObject("detail"),"clock_in_type","clock_in_no","is_update"));
         JSONObject ctx=original.optJSONObject("punchContext");
-        if(ctx!=null)data.put("punchContext",pick(ctx,"nodeKey","serverApiCode").put("task",pick(ctx.optJSONObject("task"),"tenant_id","user_id")));
+        if(ctx!=null)data.put("punchContext",pick(ctx,"nodeKey","serverApiCode","isUpdate").put("task",task(ctx.optJSONObject("task"))).put("card",card(ctx.optJSONObject("card"))));
         JSONObject body=original.optJSONObject("data");
         if(body!=null){
-            JSONObject reduced=pick(body,"day");
-            reduced.put("user_task",pick(body.optJSONObject("user_task"),"tenant_id","user_id"));
+            JSONObject reduced=pick(body,"day");reduced.put("user_task",task(body.optJSONObject("user_task")));
+            for(String container:new String[]{"user_task_list","details"})if(body.optJSONObject(container)!=null){
+                JSONObject values=new JSONObject(),from=body.getJSONObject(container);int count=0;
+                for(java.util.Iterator<String> it=from.keys();it.hasNext();){String day=it.next();if(++count>100)break;if(!day.matches("[0-9]{8}"))continue;
+                    if(container.equals("details"))values.put(day,cards(from.optJSONArray(day)));else values.put(day,task(from.optJSONObject(day)));}
+                reduced.put(container,values);
+            }
+            reduced.put("common_card",pick(body.optJSONObject("common_card"),"title","day","clock_in_no","clock_in_type"));
             reduced.put("risk",pick(body.optJSONObject("risk"),"device_id"));
-            reduced.put("detail",pick(body.optJSONObject("detail"),"device_id"));
-            reduced.put("risk_check_result",pick(body.optJSONObject("risk_check_result"),"check_result","fail_reason"));
-            data.put("data",reduced);
+            reduced.put("detail",pick(body.optJSONObject("detail"),"device_id","clock_in_type","clock_in_no","is_update"));
+            reduced.put("risk_check_result",pick(body.optJSONObject("risk_check_result"),"check_result","fail_reason"));data.put("data",reduced);
         }
-        JSONObject result=original.optJSONObject("result");
-        JSONObject anti=result==null?null:result.optJSONObject("anti_cheating");
-        if(anti!=null)data.put("result",new JSONObject().put("anti_cheating",new JSONObject()
-                .put("data",pick(anti.optJSONObject("data"),"device_id"))));
+        data.put("todayTask",task(original.optJSONObject("todayTask")));
+        JSONObject result=original.optJSONObject("result"),anti=result==null?null:result.optJSONObject("anti_cheating");
+        if(result!=null){JSONObject selected=new JSONObject();
+            if(anti!=null)selected.put("anti_cheating",new JSONObject().put("data",pick(anti.optJSONObject("data"),"device_id","is_cracked","is_emulator","is_debug")));
+            JSONObject server=result.optJSONObject("server_clock_in");if(server!=null)selected.put("server_clock_in",new JSONObject().put("successCardInfo",pick(server.optJSONObject("successCardInfo"),"title","day","clock_in_no","clock_in_type")));
+            data.put("result",selected);
+        }
         return new JSONObject().put("event",json.opt("event")).put("data",data);
     }
+    private static JSONObject task(JSONObject t)throws org.json.JSONException {
+        if(t==null)return null;
+        JSONObject out=pick(t,"tenant_id","user_id","day","is_rest_day","schedule_type");JSONObject from=t.optJSONObject("attend_cards");
+        if(from!=null){JSONObject all=new JSONObject();int count=0;for(java.util.Iterator<String> it=from.keys();it.hasNext();){String day=it.next();if(++count>100)break;if(day.matches("[0-9]{8}"))all.put(day,cards(from.optJSONArray(day)));}out.put("attend_cards",all);}return out;
+    }
+    private static JSONArray cards(JSONArray from)throws org.json.JSONException {JSONArray out=new JSONArray();if(from!=null)for(int i=0;i<Math.min(from.length(),30);i++)out.put(card(from.optJSONObject(i)));return out;}
+    private static JSONObject card(JSONObject c)throws org.json.JSONException {return pick(c,"day","clock_in_day","clock_in_type","clock_in_no","status","clock_in_time_description","status_description","work_time_description","personal_time_type","no_need_clock","extra_type");}
     private static JSONObject pick(JSONObject from, String... keys) throws org.json.JSONException {
         if(from==null)return null;
         JSONObject out=new JSONObject();
         for(String key:keys)if(from.has(key)){
             Object value=from.opt(key);
-            out.put(key,value instanceof String||value instanceof Number||value instanceof Boolean?value:JSONObject.NULL);
+            out.put(key,value instanceof String?((String)value).substring(0,Math.min(((String)value).length(),1024)):value instanceof Number||value instanceof Boolean?value:JSONObject.NULL);
         }
         return out;
     }
@@ -197,8 +222,9 @@ public final class LocalRiskLogReader {
                 else risks.add(new LocalRiskPolicy.ServerRisk(row.at,result.intValue(),reason.intValue()));
             }
         }
-        return new Analysis(LocalRiskPolicy.analyze(observations,risks,LocalRiskPolicy.DEFAULT_WINDOW_MS),
+        Analysis analysis=new Analysis(LocalRiskPolicy.analyze(observations,risks,LocalRiskPolicy.DEFAULT_WINDOW_MS),
                 files,rows.size(),duplicates,malformed,incomplete,punches,timeline.records());
+        try{analysis.coverage=new JSONObject().put("sources",coverage).put("events",new JSONObject(eventCounts)).put("diagnostics",diagnostics).put("earliest",earliest==Long.MAX_VALUE?0:earliest).put("latest",latest);}catch(org.json.JSONException error){throw new IllegalStateException(error);}return analysis;
     }
     private Identity identity(JSONObject task) {
         String tenant=string(task,"tenant_id"), user=string(task,"user_id");
@@ -218,7 +244,7 @@ public final class LocalRiskLogReader {
             return out.toString();
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
-    private static boolean boundedDepth(String text) {
+    static boolean boundedDepth(String text) {
         int depth=0; boolean quoted=false, escaped=false;
         for(int i=0;i<text.length();i++) {
             char c=text.charAt(i);
@@ -241,3 +267,4 @@ public final class LocalRiskLogReader {
                 ? Long.valueOf(((Number)value).longValue()) : null;
     }
 }
+

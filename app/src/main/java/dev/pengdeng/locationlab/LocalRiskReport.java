@@ -6,7 +6,7 @@ import java.util.Date;
 
 /** Fixed labels and redacted aliases only, shared with in-host log analysis. */
 final class LocalRiskReport {
-    private static String time(long at){return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA).format(new Date(at));}
+    private static String time(long at){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA);f.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Shanghai"));return f.format(new Date(at));}
     static String format(LocalRiskLogReader.Analysis a) {
         StringBuilder out=new StringBuilder("本地风险分析\n");
         out.append("日志文件：").append(a.files).append("；有效记录：").append(a.records)
@@ -47,6 +47,7 @@ final class LocalRiskReport {
             out.append("\n");
         }
         if(shown==0)out.append("导入范围内未发现关联线索，也可能是身份或历史记录不足。\n");
-        return out.append("\n时间按设备本地时区显示。设备/账号仅用导入批次别名；不含原始标识、姓名、坐标或令牌。\n正式风险仍以服务端规则与记录为准。").toString();
+        return out.append("\n时间按北京时间显示。设备/账号仅用导入批次别名；不含原始标识、姓名、坐标或令牌。\n正式风险仍以服务端规则与记录为准。").toString();
     }
 }
+

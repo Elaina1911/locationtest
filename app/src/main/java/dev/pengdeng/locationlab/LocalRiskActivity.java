@@ -44,19 +44,19 @@ public final class LocalRiskActivity extends Activity {
         ui.header(page,"打卡记录","读取日志 · 查看状态与异常详情");
         ui.button(page,"返回",false,v->finish());
         LinearLayout actions=ui.card(page);ui.section(actions,"读取日志");
-        controls.add(ui.action(actions,"通过 Vector 读取","先启动飞书，再返回读取",true,v->vector()));
+        controls.add(ui.action(actions,"通过 Vector 读取","先启动飞书；读取外部日志和私有APM日志",true,v->vector()));
         LinearLayout tools=ui.row(actions);
         controls.add(ui.compact(tools,"其他读取方式",v->sources()));
         controls.add(ui.compact(tools,"刷新",v->{if(lastRead!=null)lastRead.run();else sources();}));
-        source=ui.text(actions,"支持 Vector、Root、目录授权和 TXT / ZIP 文件。",12,LabUi.MUTED);
+        source=ui.text(actions,"支持 Vector、Root、目录授权和 TXT / LOG / ZIP 文件。",12,LabUi.MUTED);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);actions.addView(progress);progress.setVisibility(View.GONE);
         notice=ui.notice(actions);ui.message(notice,"info","还没有读取记录","选择一种读取方式开始。");
         LinearLayout ongoing=ui.row(actions);
         cancel=ui.compact(ongoing,"取消读取",v->{stop();busy(false);summary.setText("本次读取已取消");ui.message(notice,"info","已取消","本次结果已丢弃，可重新读取。");});cancel.setVisibility(View.GONE);
         retry=ui.compact(ongoing,"重试",v->{if(lastRead!=null)lastRead.run();else sources();});retry.setVisibility(View.GONE);
-        LinearLayout records=ui.card(page);ui.section(records,"记录概览");
+        LinearLayout records=ui.card(page);ui.section(records,"证据记录概览");
         summary=ui.text(records,"正常 0   异常 0   待确认 0",16,LabUi.INK);
-        ui.text(records,"绿色：成功且未见异常；红色：失败或有风险证据；黄色：结果缺失或信息待核对。",12,LabUi.MUTED);
+        ui.text(records,"绿色：有成功或查询证据；红色：失败或有异常证据；黄色：仅缓存或结果待确认。打卡结果与环境风险分别查看。",12,LabUi.MUTED);
         filters=ui.row(records);filterButtons();
         rows=ui.column();page.addView(rows);
         more=ui.button(page,"显示更多记录",false,v->{visible+=30;renderRows();});more.setVisibility(View.GONE);
@@ -73,7 +73,7 @@ public final class LocalRiskActivity extends Activity {
     }
     private void sources(){
         new AlertDialog.Builder(this).setTitle("选择读取方式")
-            .setItems(new String[]{"Root 直接读取飞书日志","系统目录授权","导入 TXT / ZIP","普通权限检查飞书目录"},(d,which)->{
+            .setItems(new String[]{"Root 读取外部＋私有APM日志","系统目录授权","导入 TXT / LOG / ZIP","普通权限检查飞书目录"},(d,which)->{
                 if(which==0)scan(2);else if(which==1)chooseDirectory();else if(which==2)chooseFiles();else scan(1);
             }).setNegativeButton("取消",null).show();
     }
@@ -107,17 +107,17 @@ public final class LocalRiskActivity extends Activity {
         ui.message(notice,"info","正在读取日志",hint);
         worker=new Thread(()->{
             try{String result=read.run();if(Thread.currentThread().isInterrupted())return;JSONObject parsed=new JSONObject(result);
-                if(parsed.optInt("schema")!=2||parsed.optJSONArray("rows")==null)throw new IOException("模块版本不一致，请更新后重启飞书。");
+                if(parsed.optInt("schema")!=3||parsed.optJSONArray("rows")==null)throw new IOException("模块版本不一致，请更新后重启飞书。");
                 runOnUiThread(()->{if(token!=generation.get()||isFinishing()||isDestroyed())return;payload=parsed;report=parsed.optString("summary");visible=30;filter="ALL";busy(false);copy.setEnabled(true);filterButtons();
                     summary.setText("正常 "+parsed.optInt("normal")+"   异常 "+parsed.optInt("issue")+"   待确认 "+parsed.optInt("pending"));
-                    int total=parsed.optInt("total");ui.message(notice,total==0?"warning":"success",total==0?"没有识别到打卡记录":"读取完成 · "+total+" 条记录",total==0?"读取到 "+parsed.optInt("events")+" 条日志事件，但缺少打卡记录；不表示没有异常。":"点击记录查看详情。账号与设备字段按日志原值显示。");renderRows();});
+                    int total=parsed.optInt("total");ui.message(notice,total==0?"warning":"success",total==0?"没有识别到打卡记录":"读取完成 · "+total+" 条记录",total==0?"读取到 "+parsed.optInt("events")+" 条日志事件，但缺少打卡记录；不表示没有异常。":"点击查看过程、查询及更新证据；独立证据条目不等于打卡次数。最多展示最近100条，其余计入汇总。账号字段按日志原值显示。");renderRows();});
             }catch(InterruptedException e){Thread.currentThread().interrupt();}
             catch(Exception e){String message=e instanceof org.json.JSONException&&name.equals("Vector")?"模块返回格式不匹配，请更新模块后彻底重启飞书再试。":e instanceof IOException&&e.getMessage()!=null?e.getMessage():"文件无法处理或模块通信失败，请检查读取方式后重试。";
                 runOnUiThread(()->{if(token==generation.get()&&!isFinishing()&&!isDestroyed())failure(message);});}
         },"attendance-read");worker.start();
     }
     private void importFiles(List<Uri> files){
-        execute("文件导入","正在解析所选 TXT / ZIP…",()->{
+        execute("文件导入","正在解析所选 TXT / LOG / ZIP…",()->{
             LocalRiskLogReader reader=new LocalRiskLogReader();
             for(Uri uri:files){if(Thread.currentThread().isInterrupted())throw new InterruptedException();java.io.InputStream raw=getContentResolver().openInputStream(uri);
                 if(raw==null)throw new IOException("所选文件无法打开，请重新选择。");
@@ -128,7 +128,7 @@ public final class LocalRiskActivity extends Activity {
     private void scan(int mode){
         if(mode==0&&directory==null){chooseDirectory();return;}
         final Uri selected=directory;lastRead=()->scan(mode);
-        execute(mode==2?"Root":mode==1?"普通权限":"系统目录授权",mode==2?"请在 Root 管理器授权，最多等待 90 秒。":"正在扫描 TXT 日志…",()->{
+        execute(mode==2?"Root":mode==1?"普通权限":"系统目录授权",mode==2?"请在 Root 管理器授权，最多等待 90 秒。":"正在扫描 TXT / LOG 日志…",()->{
             try{LocalLogDirectory scanner=new LocalLogDirectory();return AttendancePayload.encode(mode==2?RootLogReader.read(this):mode==1?scanner.readFeishu():scanner.read(getContentResolver(),selected));}
             catch(IOException|RuntimeException e){throw new IOException(mode==2?"Root 读取未完成。请检查 su 授权与日志目录；超时、日志变动或数据超限也会中止读取。":mode==1?"普通权限无法读取飞书目录，请改用 Vector、Root 或系统目录授权。":"目录读取未完成。请重新授权，并只选择打卡日志目录（总量 64 MB、单文件 8 MB）。");}
         });
@@ -139,7 +139,7 @@ public final class LocalRiskActivity extends Activity {
             try{Bundle request=getContentResolver().call(ControlProvider.URI,"logStart",null,null);if(request==null)throw new IOException();job=request.getString("job","");vectorJob=job;if(job.isEmpty())throw new IOException();
                 for(;;){if(Thread.currentThread().isInterrupted())throw new InterruptedException();Bundle b=getContentResolver().call(ControlProvider.URI,"logStatus",job,null);if(b==null)throw new IOException();
                     String state=b.getString("state","");if(state.equals("DONE"))return b.getString("report","");
-                    if(state.equals("FAILED"))throw new IOException("飞书进程读取失败，请确认外部日志存在，或缩小日志范围后重试。");
+                    if(state.equals("FAILED"))throw new IOException("飞书进程读取失败，请确认外部或私有APM日志存在，或缩小日志范围后重试。");
                     if(state.equals("EXPIRED")||state.equals("MISSING"))throw new IOException("Vector 未在时限内返回。请确认模块已启用且勾选飞书，更新后重启飞书再试。");Thread.sleep(500);}
             }finally{if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(job.equals(vectorJob))vectorJob="";}
         });
@@ -152,6 +152,7 @@ public final class LocalRiskActivity extends Activity {
             LinearLayout row=ui.card(rows);row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x18245BD8),ui.background(issue?0xFFFFF1F0:normal?0xFFEDF8F1:0xFFFFF8E8,14),ui.background(Color.WHITE,14)));
             TextView title=ui.section(row,(issue?"异常":normal?"正常":"待确认")+"  ·  "+AttendancePayload.time(r.optLong("at")));title.setTextSize(15);title.setTextColor(color);
             ui.text(row,AttendancePayload.title(r),15,LabUi.INK);
+            ui.text(row,(r.optString("day").isEmpty()?"考勤日未提供":r.optString("day"))+" · "+(r.optInt("clockType")==1?"上班":r.optInt("clockType")==2?"下班":"类型未提供")+" · "+r.optString("clockText"),13,LabUi.INK);
             String user=r.optString("user");ui.text(row,(user.isEmpty()?"账号未记录":"账号 "+user)+"   ·   查看详情 ›",12,LabUi.MUTED);
             row.setClickable(true);row.setFocusable(true);row.setContentDescription(title.getText()+"，"+AttendancePayload.title(r)+"，点击查看详情");row.setOnClickListener(v->textDialog("打卡详情",AttendancePayload.detail(r)));
         }
@@ -169,3 +170,4 @@ public final class LocalRiskActivity extends Activity {
     private void stop(){generation.incrementAndGet();String job=vectorJob;vectorJob="";if(!job.isEmpty())try{getContentResolver().call(ControlProvider.URI,"logCancel",job,null);}catch(RuntimeException ignored){}if(worker!=null)worker.interrupt();}
     @Override protected void onDestroy(){stop();super.onDestroy();}
 }
+
